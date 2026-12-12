@@ -1,11 +1,11 @@
 package com.keydesk.launcher.ui.settings
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -77,6 +77,41 @@ class SettingsActivity : ComponentActivity() {
                     contract = ActivityResultContracts.StartActivityForResult()
                 ) {
                     refreshSystemStates()
+                }
+
+                val exportFileLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.CreateDocument("application/json")
+                ) { uri ->
+                    if (uri != null) {
+                        runCatching {
+                            val json = settingsRepo.exportToJson()
+                            contentResolver.openOutputStream(uri)?.use { stream ->
+                                stream.write(json.toByteArray(Charsets.UTF_8))
+                            } ?: error("无法写入目标文件")
+                        }.onSuccess {
+                            snackbarMessage = "已导出配置文件"
+                        }.onFailure { err ->
+                            snackbarMessage = "导出失败：${err.message ?: "未知错误"}"
+                        }
+                    }
+                }
+
+                val importFileLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) {
+                        runCatching {
+                            val raw = contentResolver.openInputStream(uri)
+                                ?.bufferedReader(Charsets.UTF_8)
+                                ?.use { it.readText() }
+                                ?: error("无法读取所选文件")
+                            settingsRepo.importFromJson(raw).getOrThrow()
+                        }.onSuccess { restored ->
+                            snackbarMessage = "配置导入成功（共 ${restored.bindings.size} 条绑定）"
+                        }.onFailure {
+                            snackbarMessage = "配置文件格式无效，导入失败"
+                        }
+                    }
                 }
 
                 LaunchedEffect(Unit) {
@@ -219,25 +254,13 @@ class SettingsActivity : ComponentActivity() {
                         settingsRepo.applyPreset(preset)
                     },
                     onExportConfig = {
-                        val json = settingsRepo.exportToJson()
-                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("KeyDeskConfig", json))
-                        snackbarMessage = "配置已复制到剪贴板"
+                        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                        exportFileLauncher.launch("KeyDesk-backup-$stamp.json")
                     },
                     onImportConfig = {
-                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val raw = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-                        if (raw.isBlank()) {
-                            snackbarMessage = "剪贴板为空，请先复制配置 JSON"
-                        } else {
-                            settingsRepo.importFromJson(raw)
-                                .onSuccess {
-                                    snackbarMessage = "配置导入成功"
-                                }
-                                .onFailure {
-                                    snackbarMessage = "配置格式无效，导入失败"
-                                }
-                        }
+                        importFileLauncher.launch(
+                            arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")
+                        )
                     }
                 )
             }

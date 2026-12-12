@@ -563,7 +563,7 @@ private fun FunctionKeyCap(
             overflow = TextOverflow.Clip,
             style = TextStyle(
                 shadow = Shadow(
-                    color = palette.shadowColor,
+                    color = palette.fnShadowColor,
                     offset = Offset(0f, 1.5f),
                     blurRadius = 4f
                 )

@@ -1,0 +1,235 @@
+package com.keydesk.launcher.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.keydesk.launcher.data.FunctionColorMode
+import com.keydesk.launcher.data.KeyboardAppearanceConfig
+import com.keydesk.launcher.domain.ColorHexHelper
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun KeyboardColorControls(
+    config: KeyboardAppearanceConfig,
+    onUpdate: ((KeyboardAppearanceConfig) -> KeyboardAppearanceConfig) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var mainHexInput by remember(config.customMainTextColorHex) {
+        mutableStateOf(config.customMainTextColorHex)
+    }
+    var fnHexInput by remember(config.customFunctionColorHex) {
+        mutableStateOf(config.customFunctionColorHex)
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "主键盘字符颜色",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = config.customMainTextColorHex.isBlank(),
+                onClick = { onUpdate { it.copy(customMainTextColorHex = "") } },
+                label = { Text("自动/随明暗", fontSize = 12.sp) }
+            )
+        }
+
+        ColorSwatchRow(
+            selectedHex = config.customMainTextColorHex,
+            onSelectHex = { hex ->
+                onUpdate { it.copy(customMainTextColorHex = hex) }
+            }
+        )
+
+        HexInputRow(
+            value = mainHexInput,
+            placeholder = "自定义色码，如 #FFFFFF",
+            onValueChange = { mainHexInput = it },
+            onApply = { normalized ->
+                onUpdate { it.copy(customMainTextColorHex = normalized) }
+            }
+        )
+
+        Text(
+            text = "F1–Fn 快捷键颜色",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = config.functionColorMode == FunctionColorMode.FOLLOW_MAIN,
+                onClick = {
+                    onUpdate { it.copy(functionColorMode = FunctionColorMode.FOLLOW_MAIN) }
+                },
+                label = { Text("跟随主键盘", fontSize = 12.sp) }
+            )
+            FilterChip(
+                selected = config.functionColorMode == FunctionColorMode.AUTO_ACCENT,
+                onClick = {
+                    onUpdate { it.copy(functionColorMode = FunctionColorMode.AUTO_ACCENT) }
+                },
+                label = { Text("自动取壁纸色", fontSize = 12.sp) }
+            )
+            FilterChip(
+                selected = config.functionColorMode == FunctionColorMode.CUSTOM,
+                onClick = {
+                    onUpdate { it.copy(functionColorMode = FunctionColorMode.CUSTOM) }
+                },
+                label = { Text("自选颜色", fontSize = 12.sp) }
+            )
+        }
+
+        if (config.functionColorMode == FunctionColorMode.CUSTOM) {
+            ColorSwatchRow(
+                selectedHex = config.customFunctionColorHex,
+                onSelectHex = { hex ->
+                    onUpdate {
+                        it.copy(
+                            functionColorMode = FunctionColorMode.CUSTOM,
+                            customFunctionColorHex = hex
+                        )
+                    }
+                }
+            )
+            HexInputRow(
+                value = fnHexInput,
+                placeholder = "F 键色码，如 #6EE7B7",
+                onValueChange = { fnHexInput = it },
+                onApply = { normalized ->
+                    onUpdate {
+                        it.copy(
+                            functionColorMode = FunctionColorMode.CUSTOM,
+                            customFunctionColorHex = normalized
+                        )
+                    }
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorSwatchRow(
+    selectedHex: String,
+    onSelectHex: (String) -> Unit
+) {
+    val normalizedSelected = ColorHexHelper.normalizeHexOrNull(selectedHex)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ColorHexHelper.KEY_COLOR_SWATCHES.forEach { swatch ->
+            val argb = ColorHexHelper.parseArgbOrNull(swatch.hex) ?: return@forEach
+            val swatchColor = Color(argb)
+            val isSelected = normalizedSelected == swatch.hex
+            val checkTint = if (swatchColor.luminance() > 0.55f) Color(0xFF0F172A) else Color.White
+
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(swatchColor)
+                    .border(
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        },
+                        shape = CircleShape
+                    )
+                    .clickable { onSelectHex(swatch.hex) },
+                contentAlignment = Alignment.Center
+            ) {
+                if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = swatch.name,
+                        tint = checkTint,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HexInputRow(
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+    onApply: (String) -> Unit
+) {
+    val normalized = ColorHexHelper.normalizeHexOrNull(value)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { input ->
+                if (input.length <= 7) onValueChange(input)
+            },
+            placeholder = { Text(placeholder, fontSize = 12.sp) },
+            singleLine = true,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        TextButton(
+            enabled = normalized != null,
+            onClick = {
+                if (normalized != null) onApply(normalized)
+            }
+        ) {
+            Text("应用")
+        }
+    }
+}

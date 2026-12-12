@@ -1,6 +1,7 @@
 -keep class com.keydesk.launcher.shizuku.RecentsCleanerService { *; }
 -keep class com.keydesk.launcher.shizuku.IRecentsCleanerService { *; }
 -keep class com.keydesk.launcher.shizuku.IRecentsCleanerService$* { *; }
+-keep class rikka.shizuku.** { *; }
 
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.SerializationKt

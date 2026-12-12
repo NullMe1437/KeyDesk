@@ -1,6 +1,7 @@
 package com.keydesk.launcher.data
 
 import android.content.Context
+import com.keydesk.launcher.domain.ColorHexHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,7 +77,15 @@ class SettingsRepository(context: Context) {
                     offsetYFraction = decoded.appearance.offsetYFraction.coerceIn(-0.40f, 0.40f),
                     functionKeyCount = decoded.appearance.functionKeyCount.coerceIn(1, 10),
                     idleAlpha = decoded.appearance.idleAlpha.coerceIn(0.05f, 0.80f),
-                    idleDelaySeconds = decoded.appearance.idleDelaySeconds.coerceIn(2, 10)
+                    idleDelaySeconds = decoded.appearance.idleDelaySeconds.coerceIn(2, 10),
+                    customMainTextColorHex = if (decoded.appearance.customMainTextColorHex.isBlank()) {
+                        ""
+                    } else {
+                        ColorHexHelper.normalizeHexOrNull(decoded.appearance.customMainTextColorHex) ?: ""
+                    },
+                    customFunctionColorHex = ColorHexHelper.normalizeHexOrNull(
+                        decoded.appearance.customFunctionColorHex
+                    ) ?: "#6EE7B7"
                 )
             )
             updateSettings { sanitized }

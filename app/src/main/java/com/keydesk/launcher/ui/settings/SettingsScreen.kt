@@ -246,6 +246,22 @@ private fun ControlTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Quick-start guide card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            )
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("快速上手", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "1. 先在「键位表」绑定常用应用（如微信 v1/v2、清后台 ht）\n2. 在「外观」实时预览并调整透明度与键盘位置\n3. 打开下方「桌面模式总开关」并设为默认桌面即可使用",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
         // Master Desktop Switch Card
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -285,6 +301,35 @@ private fun ControlTab(
                         Text(if (isDefaultHome) "切换默认桌面" else "设为默认桌面")
                     }
                 }
+            }
+        }
+
+        // Swipe-up App Drawer Toggle Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("桌面空白处上滑打开应用抽屉", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "仅在键盘以外的空白壁纸区域上滑触发，自动避开底部全面屏手势区；抽屉内自带搜索框",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = settings.swipeUpAppDrawerEnabled,
+                    onCheckedChange = { checked ->
+                        onUpdateSettings { it.copy(swipeUpAppDrawerEnabled = checked) }
+                    }
+                )
             }
         }
 
@@ -382,16 +427,16 @@ private fun ControlTab(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("键位与外观备份", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "当前已保存 ${settings.bindings.size} 条快捷键绑定",
+                    text = "当前已保存 ${settings.bindings.size} 条快捷键绑定；通过系统文件选择器自由选择路径，无需存储权限",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRowCompact {
                     OutlinedButton(onClick = onExportConfig) {
-                        Text("导出到剪贴板")
+                        Text("导出配置文件 (.json)")
                     }
                     OutlinedButton(onClick = onImportConfig) {
-                        Text("从剪贴板导入")
+                        Text("导入配置文件 (.json)")
                     }
                 }
             }
@@ -1014,6 +1059,13 @@ private fun AppearanceTab(
                         label = { Text("深字亮影") }
                     )
                 }
+
+                KeyboardColorControls(
+                    config = appearance,
+                    onUpdate = { transform ->
+                        onUpdateSettings { it.copy(appearance = transform(it.appearance)) }
+                    }
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

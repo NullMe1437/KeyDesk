@@ -61,6 +61,13 @@ enum class ColorToneMode {
 }
 
 @Serializable
+enum class FunctionColorMode {
+    FOLLOW_MAIN,
+    AUTO_ACCENT,
+    CUSTOM
+}
+
+@Serializable
 data class KeyboardAppearanceConfig(
     val stylePreset: KeyboardStylePreset = KeyboardStylePreset.SMOKED_BORDER,
     val keyBgAlpha: Float = 0.16f,
@@ -79,6 +86,9 @@ data class KeyboardAppearanceConfig(
     val idleDelaySeconds: Int = 3,
     val showBufferIndicator: Boolean = true,
     val colorToneMode: ColorToneMode = ColorToneMode.AUTO_WALLPAPER,
+    val customMainTextColorHex: String = "",
+    val functionColorMode: FunctionColorMode = FunctionColorMode.AUTO_ACCENT,
+    val customFunctionColorHex: String = "#6EE7B7",
     val hapticFeedbackEnabled: Boolean = true
 )
 
@@ -90,6 +100,7 @@ data class KeyDeskSettings(
     val rebootAutoRestoreEnabled: Boolean = true,
     val escapeHoldSeconds: Int = 5,
     val lastEnabledBootCount: Int = -1,
+    val swipeUpAppDrawerEnabled: Boolean = false,
     val recentsProtectedPackages: List<String> = listOf(
         "com.tencent.mm",
         "com.tencent.tim"

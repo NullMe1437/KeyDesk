@@ -55,12 +55,16 @@ class SettingsSerializationTest {
                 functionBarPosition = FunctionBarPosition.LEFT,
                 functionKeyCount = 6,
                 idleDimmingEnabled = true,
-                idleAlpha = 0.18f
+                idleAlpha = 0.18f,
+                customMainTextColorHex = "#FEF3C7",
+                functionColorMode = FunctionColorMode.CUSTOM,
+                customFunctionColorHex = "#7DD3FC"
             ),
             bufferTimeoutMs = 3500L,
             rebootAutoRestoreEnabled = true,
             escapeHoldSeconds = 6,
             lastEnabledBootCount = 42,
+            swipeUpAppDrawerEnabled = true,
             recentsProtectedPackages = listOf("com.tencent.mm", "com.tencent.tim")
         )
 
@@ -71,5 +75,28 @@ class SettingsSerializationTest {
         assertTrue(decoded.bindings[1].target is BindingTarget.AppTarget)
         assertTrue((decoded.bindings[1].target as BindingTarget.AppTarget).isCloneProfile)
         assertEquals("T1", decoded.bindings[3].customShortLabel)
+        assertTrue(decoded.swipeUpAppDrawerEnabled)
+        assertEquals("#FEF3C7", decoded.appearance.customMainTextColorHex)
+        assertEquals(FunctionColorMode.CUSTOM, decoded.appearance.functionColorMode)
+        assertEquals("#7DD3FC", decoded.appearance.customFunctionColorHex)
+    }
+
+    @Test
+    fun decodesLegacyJsonWithoutNewFieldsUsingDefaults() {
+        val legacyJson = """
+            {
+              "bindings": [],
+              "bufferTimeoutMs": 2500,
+              "rebootAutoRestoreEnabled": true,
+              "escapeHoldSeconds": 5
+            }
+        """.trimIndent()
+
+        val decoded = SettingsRepository.jsonSerializer.decodeFromString<KeyDeskSettings>(legacyJson)
+        assertEquals(2500L, decoded.bufferTimeoutMs)
+        assertEquals(false, decoded.swipeUpAppDrawerEnabled)
+        assertEquals("", decoded.appearance.customMainTextColorHex)
+        assertEquals(FunctionColorMode.AUTO_ACCENT, decoded.appearance.functionColorMode)
+        assertEquals("#6EE7B7", decoded.appearance.customFunctionColorHex)
     }
 }

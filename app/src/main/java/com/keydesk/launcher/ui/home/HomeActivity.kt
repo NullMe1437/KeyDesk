@@ -15,6 +15,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -33,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.keydesk.launcher.KeyDeskApp
 import com.keydesk.launcher.data.BindingTarget
+import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.data.SystemActionId
 import com.keydesk.launcher.data.displayLabel
 import com.keydesk.launcher.domain.KeyDispatchResult
@@ -53,6 +58,7 @@ import com.keydesk.launcher.ui.settings.SettingsActivity
 import com.keydesk.launcher.ui.theme.rememberWallpaperPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 class HomeActivity : ComponentActivity() {
 
@@ -92,14 +98,37 @@ class HomeActivity : ComponentActivity() {
             var bufferedChar by remember { mutableStateOf<Char?>(null) }
             var statusMessage by remember { mutableStateOf<String?>(null) }
             var statusTriggerId by remember { mutableLongStateOf(0L) }
+            var drawerVisible by remember { mutableStateOf(false) }
+            var drawerApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
+            var drawerLoading by remember { mutableStateOf(false) }
 
             fun showStatus(msg: String) {
                 statusMessage = msg
                 statusTriggerId = System.currentTimeMillis()
             }
 
+            fun refreshDrawerApps() {
+                scope.launch {
+                    drawerLoading = true
+                    drawerApps = inventoryRepo.loadInstalledApps()
+                    drawerLoading = false
+                }
+            }
+
+            LaunchedEffect(drawerVisible) {
+                if (drawerVisible && drawerApps.isEmpty()) {
+                    refreshDrawerApps()
+                }
+            }
+
             LaunchedEffect(settings.bindings) {
                 engine.updateBindings(settings.bindings)
+            }
+
+            LaunchedEffect(settings.swipeUpAppDrawerEnabled) {
+                if (!settings.swipeUpAppDrawerEnabled) {
+                    drawerVisible = false
+                }
             }
 
             LaunchedEffect(bufferedChar, settings.bufferTimeoutMs) {
@@ -118,7 +147,9 @@ class HomeActivity : ComponentActivity() {
             }
 
             BackHandler(enabled = true) {
-                if (bufferedChar != null) {
+                if (drawerVisible) {
+                    drawerVisible = false
+                } else if (bufferedChar != null) {
                     engine.onEvent(KeyEventInput.Backspace)
                     bufferedChar = engine.bufferedChar
                 }
@@ -205,9 +236,44 @@ class HomeActivity : ComponentActivity() {
                     .fillMaxSize()
                     .safeDrawingPadding()
             ) {
+                // Layer 1: Outside-keyboard swipe-up gesture detector (with bottom & top edge exclusion)
+                if (settings.swipeUpAppDrawerEnabled && !drawerVisible) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                val minEdgeBottomPx = 36.dp.toPx()
+                                val minEdgeTopPx = 24.dp.toPx()
+                                val triggerSwipePx = 56.dp.toPx()
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = true)
+                                    val startY = down.position.y
+                                    if (startY > size.height - minEdgeBottomPx || startY < minEdgeTopPx) {
+                                        return@awaitEachGesture
+                                    }
+                                    val startX = down.position.x
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) break
+                                        val dy = startY - change.position.y
+                                        val dx = abs(change.position.x - startX)
+                                        if (dy > triggerSwipePx && dy > dx * 1.35f) {
+                                            change.consume()
+                                            bufferedChar = null
+                                            engine.reset()
+                                            drawerVisible = true
+                                            break
+                                        }
+                                    }
+                                }
+                            }
+                    )
+                }
+
                 // Floating status toast pill at top
                 AnimatedVisibility(
-                    visible = statusMessage != null,
+                    visible = statusMessage != null && !drawerVisible,
                     enter = fadeIn(tween(120)),
                     exit = fadeOut(tween(220)),
                     modifier = Modifier
@@ -229,29 +295,63 @@ class HomeActivity : ComponentActivity() {
                     }
                 }
 
-                KeyDeskKeyboard(
-                    config = settings.appearance,
-                    palette = palette,
+                // Layer 2: Keyboard box absorbs bounding-box hit-testing so swipes inside keyboard never open drawer
+                Box(
+                    modifier = Modifier
+                        .align(keyboardAlignment)
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                waitForUpOrCancellation()
+                            }
+                        }
+                ) {
+                    KeyDeskKeyboard(
+                        config = settings.appearance,
+                        palette = palette,
+                        bindings = settings.bindings,
+                        bufferedChar = bufferedChar,
+                        bufferTimeoutMs = settings.bufferTimeoutMs,
+                        escapeHoldSeconds = settings.escapeHoldSeconds,
+                        previewMode = false,
+                        onCharKey = { ch -> handleInput(KeyEventInput.CharKey(ch)) },
+                        onFunctionKey = { idx -> handleInput(KeyEventInput.FunctionKey(idx)) },
+                        onBackspace = { handleInput(KeyEventInput.Backspace) },
+                        onEnter = { handleInput(KeyEventInput.Enter) },
+                        onOpenSettings = {
+                            bufferedChar = null
+                            engine.reset()
+                            startActivity(Intent(this@HomeActivity, SettingsActivity::class.java))
+                        },
+                        onEmergencyEscape = {
+                            LauncherStateController.disableDesktopMode(this@HomeActivity, settingsRepo)
+                            LauncherStateController.returnToSystemHome(this@HomeActivity)
+                            finish()
+                        }
+                    )
+                }
+
+                // Layer 3: Optional swipe-up app drawer overlay
+                AppDrawerOverlay(
+                    visible = drawerVisible,
+                    apps = drawerApps,
+                    loading = drawerLoading,
                     bindings = settings.bindings,
-                    bufferedChar = bufferedChar,
-                    bufferTimeoutMs = settings.bufferTimeoutMs,
-                    escapeHoldSeconds = settings.escapeHoldSeconds,
-                    previewMode = false,
-                    onCharKey = { ch -> handleInput(KeyEventInput.CharKey(ch)) },
-                    onFunctionKey = { idx -> handleInput(KeyEventInput.FunctionKey(idx)) },
-                    onBackspace = { handleInput(KeyEventInput.Backspace) },
-                    onEnter = { handleInput(KeyEventInput.Enter) },
+                    palette = palette,
+                    onRefresh = { refreshDrawerApps() },
+                    onLaunchApp = { appItem ->
+                        drawerVisible = false
+                        val ok = inventoryRepo.launchApp(appItem.toAppTarget())
+                        if (!ok) {
+                            showStatus("未能打开 ${appItem.displayLabel}")
+                        }
+                    },
                     onOpenSettings = {
                         bufferedChar = null
                         engine.reset()
                         startActivity(Intent(this@HomeActivity, SettingsActivity::class.java))
                     },
-                    onEmergencyEscape = {
-                        LauncherStateController.disableDesktopMode(this@HomeActivity, settingsRepo)
-                        LauncherStateController.returnToSystemHome(this@HomeActivity)
-                        finish()
-                    },
-                    modifier = Modifier.align(keyboardAlignment)
+                    onDismiss = { drawerVisible = false }
                 )
             }
         }

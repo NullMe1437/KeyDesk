@@ -318,6 +318,11 @@ private fun PreviewControlPanel(
                 }
             }
 
+            KeyboardColorControls(
+                config = config,
+                onUpdate = onUpdate
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

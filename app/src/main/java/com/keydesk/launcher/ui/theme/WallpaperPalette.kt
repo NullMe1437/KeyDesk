@@ -15,13 +15,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import com.keydesk.launcher.data.ColorToneMode
+import com.keydesk.launcher.data.FunctionColorMode
 import com.keydesk.launcher.data.KeyboardAppearanceConfig
+import com.keydesk.launcher.domain.ColorHexHelper
 
 data class ResolvedKeyPalette(
     val isDarkText: Boolean,
     val textColor: Color,
     val secondaryTextColor: Color,
     val shadowColor: Color,
+    val fnShadowColor: Color,
     val keyBgColor: Color,
     val keyPressedBgColor: Color,
     val keyBorderColor: Color,
@@ -90,7 +93,35 @@ private fun resolvePalette(
         null
     }
 
-    val accentColor = if (isDarkText) {
+    val customMainArgb = ColorHexHelper.parseArgbOrNull(config.customMainTextColorHex)
+    val baseMainColor = if (customMainArgb != null) {
+        Color(customMainArgb)
+    } else if (isDarkText) {
+        Color(0xFF0F172A)
+    } else {
+        Color(0xFFF8FAFC)
+    }
+    val secondaryBaseColor = if (customMainArgb != null) {
+        baseMainColor
+    } else if (isDarkText) {
+        Color(0xFF334155)
+    } else {
+        Color(0xFFE2E8F0)
+    }
+
+    val mainShadowColor = if (customMainArgb != null) {
+        if (baseMainColor.luminance() < 0.35f) {
+            Color.White.copy(alpha = 0.72f)
+        } else {
+            Color.Black.copy(alpha = 0.78f)
+        }
+    } else if (isDarkText) {
+        Color.White.copy(alpha = 0.72f)
+    } else {
+        Color.Black.copy(alpha = 0.78f)
+    }
+
+    val autoAccentColor = if (isDarkText) {
         if (rawPrimary != null && rawPrimary.luminance() < 0.45f) {
             rawPrimary.copy(alpha = 0.92f)
         } else {
@@ -104,12 +135,28 @@ private fun resolvePalette(
         }
     }
 
+    val accentColor = when (config.functionColorMode) {
+        FunctionColorMode.FOLLOW_MAIN -> baseMainColor
+        FunctionColorMode.AUTO_ACCENT -> autoAccentColor
+        FunctionColorMode.CUSTOM -> {
+            ColorHexHelper.parseArgbOrNull(config.customFunctionColorHex)?.let { Color(it) }
+                ?: Color(0xFF6EE7B7)
+        }
+    }
+
+    val fnShadowColor = if (accentColor.luminance() < 0.35f) {
+        Color.White.copy(alpha = 0.72f)
+    } else {
+        Color.Black.copy(alpha = 0.78f)
+    }
+
     return if (isDarkText) {
         ResolvedKeyPalette(
             isDarkText = true,
-            textColor = Color(0xFF0F172A).copy(alpha = config.keyTextAlpha),
-            secondaryTextColor = Color(0xFF334155).copy(alpha = (config.keyTextAlpha * 0.85f).coerceIn(0.15f, 1f)),
-            shadowColor = Color.White.copy(alpha = 0.72f),
+            textColor = baseMainColor.copy(alpha = config.keyTextAlpha),
+            secondaryTextColor = secondaryBaseColor.copy(alpha = (config.keyTextAlpha * 0.85f).coerceIn(0.15f, 1f)),
+            shadowColor = mainShadowColor,
+            fnShadowColor = fnShadowColor,
             keyBgColor = Color.White.copy(alpha = config.keyBgAlpha),
             keyPressedBgColor = Color(0xFF0F172A).copy(alpha = 0.16f),
             keyBorderColor = Color(0xFF0F172A).copy(alpha = config.keyBorderAlpha),
@@ -121,9 +168,10 @@ private fun resolvePalette(
     } else {
         ResolvedKeyPalette(
             isDarkText = false,
-            textColor = Color(0xFFF8FAFC).copy(alpha = config.keyTextAlpha),
-            secondaryTextColor = Color(0xFFE2E8F0).copy(alpha = (config.keyTextAlpha * 0.85f).coerceIn(0.15f, 1f)),
-            shadowColor = Color.Black.copy(alpha = 0.78f),
+            textColor = baseMainColor.copy(alpha = config.keyTextAlpha),
+            secondaryTextColor = secondaryBaseColor.copy(alpha = (config.keyTextAlpha * 0.85f).coerceIn(0.15f, 1f)),
+            shadowColor = mainShadowColor,
+            fnShadowColor = fnShadowColor,
             keyBgColor = Color.Black.copy(alpha = config.keyBgAlpha),
             keyPressedBgColor = Color.White.copy(alpha = 0.22f),
             keyBorderColor = Color.White.copy(alpha = config.keyBorderAlpha),
