@@ -121,8 +121,10 @@ fun SettingsScreen(
     onRemoveBinding: (String) -> Unit,
     onUpdateSettings: ((KeyDeskSettings) -> KeyDeskSettings) -> Unit,
     onApplyPreset: (KeyboardStylePreset) -> Unit,
-    onExportConfig: () -> Unit,
-    onImportConfig: () -> Unit
+    onExportConfigFile: () -> Unit,
+    onImportConfigFile: () -> Unit,
+    onExportConfigClipboard: () -> Unit,
+    onImportConfigClipboard: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -193,8 +195,10 @@ fun SettingsScreen(
                     onRequestShizukuPermission = onRequestShizukuPermission,
                     onTestClearRecents = onTestClearRecents,
                     onUpdateSettings = onUpdateSettings,
-                    onExportConfig = onExportConfig,
-                    onImportConfig = onImportConfig
+                    onExportConfigFile = onExportConfigFile,
+                    onImportConfigFile = onImportConfigFile,
+                    onExportConfigClipboard = onExportConfigClipboard,
+                    onImportConfigClipboard = onImportConfigClipboard
                 )
 
                 SettingsTab.BINDINGS -> BindingsTab(
@@ -234,8 +238,10 @@ private fun ControlTab(
     onRequestShizukuPermission: () -> Unit,
     onTestClearRecents: () -> Unit,
     onUpdateSettings: ((KeyDeskSettings) -> KeyDeskSettings) -> Unit,
-    onExportConfig: () -> Unit,
-    onImportConfig: () -> Unit
+    onExportConfigFile: () -> Unit,
+    onImportConfigFile: () -> Unit,
+    onExportConfigClipboard: () -> Unit,
+    onImportConfigClipboard: () -> Unit
 ) {
     var showWhitelistDialog by remember { mutableStateOf(false) }
 
@@ -427,16 +433,24 @@ private fun ControlTab(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("键位与外观备份", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "当前已保存 ${settings.bindings.size} 条快捷键绑定；通过系统文件选择器自由选择路径，无需存储权限",
+                    text = "当前已保存 ${settings.bindings.size} 条快捷键绑定；支持文件备份（无需存储权限）与剪贴板快速迁移",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FlowRowCompact {
-                    OutlinedButton(onClick = onExportConfig) {
-                        Text("导出配置文件 (.json)")
+                    OutlinedButton(onClick = onExportConfigFile) {
+                        Text("导出文件 (.json)")
                     }
-                    OutlinedButton(onClick = onImportConfig) {
-                        Text("导入配置文件 (.json)")
+                    OutlinedButton(onClick = onImportConfigFile) {
+                        Text("导入文件 (.json)")
+                    }
+                }
+                FlowRowCompact {
+                    OutlinedButton(onClick = onExportConfigClipboard) {
+                        Text("复制到剪贴板")
+                    }
+                    OutlinedButton(onClick = onImportConfigClipboard) {
+                        Text("从剪贴板导入")
                     }
                 }
             }

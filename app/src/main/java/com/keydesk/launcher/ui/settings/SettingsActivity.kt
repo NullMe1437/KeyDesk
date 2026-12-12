@@ -1,5 +1,8 @@
 package com.keydesk.launcher.ui.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -253,14 +256,35 @@ class SettingsActivity : ComponentActivity() {
                     onApplyPreset = { preset ->
                         settingsRepo.applyPreset(preset)
                     },
-                    onExportConfig = {
+                    onExportConfigFile = {
                         val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
                         exportFileLauncher.launch("KeyDesk-backup-$stamp.json")
                     },
-                    onImportConfig = {
+                    onImportConfigFile = {
                         importFileLauncher.launch(
                             arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")
                         )
+                    },
+                    onExportConfigClipboard = {
+                        val json = settingsRepo.exportToJson()
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("KeyDeskConfig", json))
+                        snackbarMessage = "配置已复制到剪贴板"
+                    },
+                    onImportConfigClipboard = {
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val raw = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+                        if (raw.isBlank()) {
+                            snackbarMessage = "剪贴板为空，请先复制配置 JSON"
+                        } else {
+                            settingsRepo.importFromJson(raw)
+                                .onSuccess { restored ->
+                                    snackbarMessage = "剪贴板导入成功（共 ${restored.bindings.size} 条绑定）"
+                                }
+                                .onFailure {
+                                    snackbarMessage = "剪贴板配置格式无效，导入失败"
+                                }
+                        }
                     }
                 )
             }
