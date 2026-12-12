@@ -130,7 +130,8 @@ class KeyInputEngineTest {
         assertTrue(KeyBindingValidator.classify("f1") == TriggerType.FUNCTION_KEY)
 
         assertNull(KeyBindingValidator.normalizeAndValidate(""))
-        assertNull(KeyBindingValidator.normalizeAndValidate("f0"))
+        assertEquals("f0", KeyBindingValidator.normalizeAndValidate("f0"))
+        assertEquals(TriggerType.DOUBLE_INSTANT, KeyBindingValidator.classify("f0"))
         assertNull(KeyBindingValidator.normalizeAndValidate("f11"))
         assertNull(KeyBindingValidator.normalizeAndValidate("abc"))
         assertNull(KeyBindingValidator.normalizeAndValidate("a!"))

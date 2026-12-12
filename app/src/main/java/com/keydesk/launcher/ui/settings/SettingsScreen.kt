@@ -25,12 +25,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -164,7 +164,7 @@ fun SettingsScreen(
                         SettingsTab.CONTROL -> Icons.Filled.Home
                         SettingsTab.BINDINGS -> Icons.Filled.Edit
                         SettingsTab.APPEARANCE -> Icons.Filled.Settings
-                        SettingsTab.ALL_APPS -> Icons.Filled.List
+                        SettingsTab.ALL_APPS -> Icons.AutoMirrored.Filled.List
                     }
                     NavigationBarItem(
                         selected = selectedTab == index,

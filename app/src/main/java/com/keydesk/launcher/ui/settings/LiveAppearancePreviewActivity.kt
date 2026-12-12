@@ -78,7 +78,6 @@ class LiveAppearancePreviewActivity : ComponentActivity() {
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
-            window.isStatusBarContrastEnforced = false
         }
 
         val repo = (application as KeyDeskApp).settingsRepository
