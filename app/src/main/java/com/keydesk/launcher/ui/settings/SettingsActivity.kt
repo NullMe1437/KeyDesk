@@ -1,0 +1,230 @@
+package com.keydesk.launcher.ui.settings
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.keydesk.launcher.KeyDeskApp
+import com.keydesk.launcher.data.InstalledAppItem
+import com.keydesk.launcher.domain.LauncherStateController
+import com.keydesk.launcher.shizuku.ClearRecentsResult
+import com.keydesk.launcher.shizuku.ShizukuAvailability
+import com.keydesk.launcher.shizuku.ShizukuRecentsClient
+import kotlinx.coroutines.launch
+import rikka.shizuku.Shizuku
+
+class SettingsActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val app = application as KeyDeskApp
+        val settingsRepo = app.settingsRepository
+        val inventoryRepo = app.appInventoryRepository
+
+        setContent {
+            val darkTheme = isSystemInDarkTheme()
+            val colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()
+
+            MaterialTheme(colorScheme = colorScheme) {
+                val settings by settingsRepo.settings.collectAsState()
+                val scope = rememberCoroutineScope()
+                val lifecycleOwner = LocalLifecycleOwner.current
+
+                var installedApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
+                var appsLoading by remember { mutableStateOf(true) }
+                var desktopEnabled by remember {
+                    mutableStateOf(LauncherStateController.isDesktopModeEnabled(this))
+                }
+                var isDefaultHome by remember {
+                    mutableStateOf(LauncherStateController.isCurrentlyDefaultHome(this))
+                }
+                var shizukuStatus by remember {
+                    mutableStateOf(ShizukuRecentsClient.getAvailability(this))
+                }
+                var snackbarMessage by remember { mutableStateOf<String?>(null) }
+
+                fun refreshSystemStates() {
+                    desktopEnabled = LauncherStateController.isDesktopModeEnabled(this)
+                    isDefaultHome = LauncherStateController.isCurrentlyDefaultHome(this)
+                    shizukuStatus = ShizukuRecentsClient.getAvailability(this)
+                }
+
+                val homeRoleLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.StartActivityForResult()
+                ) {
+                    refreshSystemStates()
+                }
+
+                LaunchedEffect(Unit) {
+                    appsLoading = true
+                    installedApps = inventoryRepo.loadInstalledApps()
+                    appsLoading = false
+                }
+
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            refreshSystemStates()
+                        }
+                    }
+                    val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
+                        shizukuStatus = if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                            ShizukuAvailability.READY
+                        } else {
+                            ShizukuRecentsClient.getAvailability(this@SettingsActivity)
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    runCatching { Shizuku.addRequestPermissionResultListener(shizukuListener) }
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
+                        runCatching { Shizuku.removeRequestPermissionResultListener(shizukuListener) }
+                    }
+                }
+
+                SettingsScreen(
+                    settings = settings,
+                    installedApps = installedApps,
+                    appsLoading = appsLoading,
+                    desktopEnabled = desktopEnabled,
+                    isDefaultHome = isDefaultHome,
+                    shizukuStatus = shizukuStatus,
+                    snackbarMessage = snackbarMessage,
+                    onConsumeSnackbar = { snackbarMessage = null },
+                    onToggleDesktopMode = { enable ->
+                        if (enable) {
+                            LauncherStateController.enableDesktopMode(this, settingsRepo)
+                            refreshSystemStates()
+                            if (!isDefaultHome) {
+                                val intent = LauncherStateController.createHomeRoleOrSettingsIntent(this)
+                                runCatching { homeRoleLauncher.launch(intent) }
+                            } else {
+                                snackbarMessage = "已启用 KeyDesk 桌面模式"
+                            }
+                        } else {
+                            LauncherStateController.disableDesktopMode(this, settingsRepo)
+                            refreshSystemStates()
+                            snackbarMessage = "已关闭桌面模式，并恢复系统桌面选项"
+                        }
+                    },
+                    onOpenDefaultHomeSettings = {
+                        if (!desktopEnabled) {
+                            LauncherStateController.enableDesktopMode(this, settingsRepo)
+                            refreshSystemStates()
+                        }
+                        val intent = LauncherStateController.createHomeRoleOrSettingsIntent(this)
+                        runCatching { homeRoleLauncher.launch(intent) }
+                    },
+                    onRequestShizukuPermission = {
+                        val requested = ShizukuRecentsClient.requestPermission()
+                        if (!requested) {
+                            snackbarMessage = "Shizuku 未运行，请先打开 Shizuku 激活"
+                        }
+                        refreshSystemStates()
+                    },
+                    onTestClearRecents = {
+                        scope.launch {
+                            snackbarMessage = "正在测试清理后台..."
+                            when (val res = ShizukuRecentsClient.clearRecentsOnDemand(
+                                this@SettingsActivity,
+                                settings.recentsProtectedPackages
+                            )) {
+                                is ClearRecentsResult.Success -> {
+                                    snackbarMessage = "测试完成：清理了 ${res.removedCount} 个后台任务"
+                                }
+
+                                ClearRecentsResult.ShizukuNotRunning -> {
+                                    snackbarMessage = "Shizuku 未运行"
+                                }
+
+                                ClearRecentsResult.PermissionRequired -> {
+                                    snackbarMessage = "尚未授予 Shizuku 权限"
+                                }
+
+                                is ClearRecentsResult.Failed -> {
+                                    snackbarMessage = "测试失败：${res.reason}"
+                                }
+                            }
+                            refreshSystemStates()
+                        }
+                    },
+                    onOpenLivePreview = {
+                        startActivity(Intent(this, LiveAppearancePreviewActivity::class.java))
+                    },
+                    onRefreshApps = {
+                        scope.launch {
+                            appsLoading = true
+                            installedApps = inventoryRepo.loadInstalledApps()
+                            appsLoading = false
+                        }
+                    },
+                    onLaunchApp = { appItem ->
+                        val ok = inventoryRepo.launchApp(appItem.toAppTarget())
+                        if (!ok) {
+                            snackbarMessage = "未能打开 ${appItem.displayLabel}"
+                        }
+                    },
+                    onUpsertBinding = { binding ->
+                        settingsRepo.upsertBinding(binding)
+                        snackbarMessage = "已绑定 ${binding.keyCode.uppercase()}"
+                    },
+                    onRemoveBinding = { keyCode ->
+                        settingsRepo.removeBinding(keyCode)
+                        snackbarMessage = "已移除 ${keyCode.uppercase()}"
+                    },
+                    onUpdateSettings = { transform ->
+                        settingsRepo.updateSettings(transform)
+                    },
+                    onApplyPreset = { preset ->
+                        settingsRepo.applyPreset(preset)
+                    },
+                    onExportConfig = {
+                        val json = settingsRepo.exportToJson()
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("KeyDeskConfig", json))
+                        snackbarMessage = "配置已复制到剪贴板"
+                    },
+                    onImportConfig = {
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val raw = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+                        if (raw.isBlank()) {
+                            snackbarMessage = "剪贴板为空，请先复制配置 JSON"
+                        } else {
+                            settingsRepo.importFromJson(raw)
+                                .onSuccess {
+                                    snackbarMessage = "配置导入成功"
+                                }
+                                .onFailure {
+                                    snackbarMessage = "配置格式无效，导入失败"
+                                }
+                        }
+                    }
+                )
+            }
+        }
+    }
+}

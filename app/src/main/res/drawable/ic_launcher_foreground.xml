@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist keycap outline -->
+    <path
+        android:fillColor="#262D3D"
+        android:strokeColor="#6EE7B7"
+        android:strokeWidth="2.5"
+        android:pathData="M30,26L78,26A10,10 0 0,1 88,36L88,72A10,10 0 0,1 78,82L30,82A10,10 0 0,1 20,72L20,36A10,10 0 0,1 30,26z" />
+    <!-- Geometric 'K' glyph -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M41,39L41,69 M65,39L45,54L66,69" />
+</vector>

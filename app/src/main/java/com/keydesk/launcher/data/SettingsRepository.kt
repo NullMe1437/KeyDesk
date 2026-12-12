@@ -1,0 +1,97 @@
+package com.keydesk.launcher.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.util.Locale
+
+class SettingsRepository(context: Context) {
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val _settings = MutableStateFlow(loadSettings())
+    val settings: StateFlow<KeyDeskSettings> = _settings.asStateFlow()
+
+    private fun loadSettings(): KeyDeskSettings {
+        val raw = prefs.getString(KEY_SETTINGS_JSON, null) ?: return KeyDeskSettings()
+        return runCatching {
+            jsonSerializer.decodeFromString<KeyDeskSettings>(raw)
+        }.getOrElse { KeyDeskSettings() }
+    }
+
+    @Synchronized
+    fun updateSettings(transform: (KeyDeskSettings) -> KeyDeskSettings) {
+        val updated = transform(_settings.value)
+        _settings.value = updated
+        prefs.edit().putString(KEY_SETTINGS_JSON, jsonSerializer.encodeToString(updated)).apply()
+    }
+
+    fun upsertBinding(binding: KeyBinding) {
+        val normalized = binding.keyCode.trim().lowercase(Locale.ROOT)
+        val cleaned = binding.copy(
+            keyCode = normalized,
+            customShortLabel = binding.customShortLabel.trim().take(4)
+        )
+        updateSettings { current ->
+            val filtered = current.bindings.filterNot { it.keyCode.equals(normalized, ignoreCase = true) }
+            current.copy(bindings = (filtered + cleaned).sortedBy { it.keyCode })
+        }
+    }
+
+    fun removeBinding(keyCode: String) {
+        val normalized = keyCode.trim().lowercase(Locale.ROOT)
+        updateSettings { current ->
+            current.copy(
+                bindings = current.bindings.filterNot { it.keyCode.equals(normalized, ignoreCase = true) }
+            )
+        }
+    }
+
+    fun applyPreset(preset: KeyboardStylePreset) {
+        updateSettings { current ->
+            current.copy(appearance = current.appearance.withPreset(preset))
+        }
+    }
+
+    fun exportToJson(): String {
+        return jsonSerializer.encodeToString(_settings.value)
+    }
+
+    fun importFromJson(raw: String): Result<KeyDeskSettings> {
+        return runCatching {
+            val decoded = jsonSerializer.decodeFromString<KeyDeskSettings>(raw.trim())
+            val sanitized = decoded.copy(
+                escapeHoldSeconds = decoded.escapeHoldSeconds.coerceIn(5, 8),
+                bufferTimeoutMs = decoded.bufferTimeoutMs.coerceIn(1500L, 8000L),
+                appearance = decoded.appearance.copy(
+                    keyBgAlpha = decoded.appearance.keyBgAlpha.coerceIn(0f, 0.65f),
+                    keyBorderAlpha = decoded.appearance.keyBorderAlpha.coerceIn(0f, 0.75f),
+                    keyTextAlpha = decoded.appearance.keyTextAlpha.coerceIn(0.15f, 1f),
+                    keyCornerRadiusDp = decoded.appearance.keyCornerRadiusDp.coerceIn(0f, 22f),
+                    widthFraction = decoded.appearance.widthFraction.coerceIn(0.60f, 1f),
+                    keyHeightDp = decoded.appearance.keyHeightDp.coerceIn(32f, 64f),
+                    offsetXFraction = decoded.appearance.offsetXFraction.coerceIn(-0.25f, 0.25f),
+                    offsetYFraction = decoded.appearance.offsetYFraction.coerceIn(-0.40f, 0.40f),
+                    functionKeyCount = decoded.appearance.functionKeyCount.coerceIn(1, 10),
+                    idleAlpha = decoded.appearance.idleAlpha.coerceIn(0.05f, 0.80f),
+                    idleDelaySeconds = decoded.appearance.idleDelaySeconds.coerceIn(2, 10)
+                )
+            )
+            updateSettings { sanitized }
+            sanitized
+        }
+    }
+
+    companion object {
+        private const val PREFS_NAME = "keydesk_prefs"
+        private const val KEY_SETTINGS_JSON = "settings_json"
+
+        val jsonSerializer: Json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+            prettyPrint = true
+        }
+    }
+}

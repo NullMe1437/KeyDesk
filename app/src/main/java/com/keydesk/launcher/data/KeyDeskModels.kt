@@ -1,0 +1,143 @@
+package com.keydesk.launcher.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+enum class TriggerType {
+    SINGLE_ENTER,
+    DOUBLE_INSTANT,
+    FUNCTION_KEY
+}
+
+@Serializable
+enum class SystemActionId {
+    CLEAR_RECENTS
+}
+
+@Serializable
+sealed class BindingTarget {
+    @Serializable
+    @SerialName("app")
+    data class AppTarget(
+        val packageName: String,
+        val className: String,
+        val userSerialNumber: Long,
+        val cachedLabel: String,
+        val isCloneProfile: Boolean
+    ) : BindingTarget()
+
+    @Serializable
+    @SerialName("action")
+    data class SystemActionTarget(
+        val actionId: SystemActionId
+    ) : BindingTarget()
+}
+
+@Serializable
+data class KeyBinding(
+    val keyCode: String,
+    val target: BindingTarget,
+    val customShortLabel: String = ""
+)
+
+@Serializable
+enum class KeyboardStylePreset {
+    SMOKED_BORDER,
+    FRAMELESS_SHADOW,
+    WIREFRAME
+}
+
+@Serializable
+enum class FunctionBarPosition {
+    TOP,
+    LEFT
+}
+
+@Serializable
+enum class ColorToneMode {
+    AUTO_WALLPAPER,
+    LIGHT_TEXT,
+    DARK_TEXT
+}
+
+@Serializable
+data class KeyboardAppearanceConfig(
+    val stylePreset: KeyboardStylePreset = KeyboardStylePreset.SMOKED_BORDER,
+    val keyBgAlpha: Float = 0.16f,
+    val keyBorderAlpha: Float = 0.20f,
+    val keyTextAlpha: Float = 0.90f,
+    val keyCornerRadiusDp: Float = 10f,
+    val widthFraction: Float = 0.94f,
+    val keyHeightDp: Float = 46f,
+    val offsetXFraction: Float = 0f,
+    val offsetYFraction: Float = 0.20f,
+    val showFunctionBar: Boolean = true,
+    val functionKeyCount: Int = 5,
+    val functionBarPosition: FunctionBarPosition = FunctionBarPosition.TOP,
+    val idleDimmingEnabled: Boolean = true,
+    val idleAlpha: Float = 0.22f,
+    val idleDelaySeconds: Int = 3,
+    val showBufferIndicator: Boolean = true,
+    val colorToneMode: ColorToneMode = ColorToneMode.AUTO_WALLPAPER,
+    val hapticFeedbackEnabled: Boolean = true
+)
+
+@Serializable
+data class KeyDeskSettings(
+    val bindings: List<KeyBinding> = emptyList(),
+    val appearance: KeyboardAppearanceConfig = KeyboardAppearanceConfig(),
+    val bufferTimeoutMs: Long = 3000L,
+    val rebootAutoRestoreEnabled: Boolean = true,
+    val escapeHoldSeconds: Int = 5,
+    val lastEnabledBootCount: Int = -1,
+    val recentsProtectedPackages: List<String> = listOf(
+        "com.tencent.mm",
+        "com.tencent.tim"
+    )
+)
+
+fun KeyboardAppearanceConfig.withPreset(preset: KeyboardStylePreset): KeyboardAppearanceConfig {
+    return when (preset) {
+        KeyboardStylePreset.SMOKED_BORDER -> copy(
+            stylePreset = preset,
+            keyBgAlpha = 0.16f,
+            keyBorderAlpha = 0.20f,
+            keyTextAlpha = 0.90f,
+            keyCornerRadiusDp = 10f
+        )
+
+        KeyboardStylePreset.FRAMELESS_SHADOW -> copy(
+            stylePreset = preset,
+            keyBgAlpha = 0f,
+            keyBorderAlpha = 0f,
+            keyTextAlpha = 0.94f,
+            keyCornerRadiusDp = 10f
+        )
+
+        KeyboardStylePreset.WIREFRAME -> copy(
+            stylePreset = preset,
+            keyBgAlpha = 0f,
+            keyBorderAlpha = 0.28f,
+            keyTextAlpha = 0.92f,
+            keyCornerRadiusDp = 10f
+        )
+    }
+}
+
+fun SystemActionId.displayTitle(): String {
+    return when (this) {
+        SystemActionId.CLEAR_RECENTS -> "一键清后台 (Shizuku)"
+    }
+}
+
+fun BindingTarget.displayLabel(): String {
+    return when (this) {
+        is BindingTarget.AppTarget -> if (isCloneProfile && !cachedLabel.contains("分身")) {
+            "$cachedLabel (分身)"
+        } else {
+            cachedLabel
+        }
+
+        is BindingTarget.SystemActionTarget -> actionId.displayTitle()
+    }
+}
