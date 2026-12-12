@@ -33,58 +33,85 @@ class RecentsCleanerService : IRecentsCleanerService.Stub {
             }
 
             var removedCount = 0
+            var lastError = ""
             for (task in candidates) {
-                val removed = removeTaskViaActivityTaskManager(task.taskId)
-                    || removeTaskViaActivityManager(task.taskId)
-                    || removeTaskViaCmd(task.taskId)
-                if (removed) {
+                val r1 = removeTaskViaActivityTaskManager(task.taskId)
+                val r2 = if (!r1.first) removeTaskViaActivityManager(task.taskId) else r1
+                val r3 = if (!r2.first) removeTaskViaCmd(task.taskId) else r2
+                val r4 = if (!r3.first) removeTaskViaAmStack(task.taskId) else r3
+                if (r4.first) {
                     removedCount++
+                } else if (r4.second.isNotBlank()) {
+                    lastError = r4.second
                 }
             }
-            "OK:$removedCount:${candidates.size}"
+            if (removedCount == 0) {
+                "ERR:found_${candidates.size}_removed_0:${lastError.ifBlank { "no_detail" }}"
+            } else {
+                "OK:$removedCount:${candidates.size}"
+            }
         } catch (t: Throwable) {
             "ERR:${t.javaClass.simpleName}:${t.message ?: "unknown"}"
         }
     }
 
     @SuppressLint("PrivateApi")
-    private fun removeTaskViaActivityTaskManager(taskId: Int): Boolean {
-        return runCatching {
+    private fun removeTaskViaActivityTaskManager(taskId: Int): Pair<Boolean, String> {
+        return try {
             val atmClass = Class.forName("android.app.ActivityTaskManager")
             val getService = atmClass.getMethod("getService")
-            val service = getService.invoke(null) ?: return false
+            val service = getService.invoke(null) ?: return false to "atm_null"
             val removeMethod = service.javaClass.getMethod("removeTask", Int::class.javaPrimitiveType)
-            (removeMethod.invoke(service, taskId) as? Boolean) ?: true
-        }.getOrDefault(false)
+            val ok = (removeMethod.invoke(service, taskId) as? Boolean) ?: true
+            ok to if (ok) "" else "atm_false"
+        } catch (t: Throwable) {
+            false to "atm:${t.javaClass.simpleName}:${t.cause?.message ?: t.message}"
+        }
     }
 
     @SuppressLint("PrivateApi")
-    private fun removeTaskViaActivityManager(taskId: Int): Boolean {
-        return runCatching {
+    private fun removeTaskViaActivityManager(taskId: Int): Pair<Boolean, String> {
+        return try {
             val amClass = Class.forName("android.app.ActivityManager")
             val getService = amClass.getMethod("getService")
-            val service = getService.invoke(null) ?: return false
+            val service = getService.invoke(null) ?: return false to "am_null"
             val removeMethod = service.javaClass.getMethod("removeTask", Int::class.javaPrimitiveType)
-            (removeMethod.invoke(service, taskId) as? Boolean) ?: true
-        }.getOrDefault(false)
+            val ok = (removeMethod.invoke(service, taskId) as? Boolean) ?: true
+            ok to if (ok) "" else "am_false"
+        } catch (t: Throwable) {
+            false to "am:${t.javaClass.simpleName}:${t.cause?.message ?: t.message}"
+        }
     }
 
-    private fun removeTaskViaCmd(taskId: Int): Boolean {
+    private fun removeTaskViaCmd(taskId: Int): Pair<Boolean, String> {
+        return runShellRemove("cmd", "activity", "task", "remove", taskId.toString())
+    }
+
+    private fun removeTaskViaAmStack(taskId: Int): Pair<Boolean, String> {
+        return runShellRemove("am", "stack", "remove", taskId.toString())
+    }
+
+    private fun runShellRemove(vararg command: String): Pair<Boolean, String> {
         val process = runCatching {
-            ProcessBuilder("cmd", "activity", "task", "remove", taskId.toString())
+            ProcessBuilder(*command)
                 .redirectErrorStream(true)
                 .start()
-        }.getOrNull() ?: return false
+        }.getOrElse { return false to "start:${it.message}" }
 
-        return runCatching {
+        return try {
+            val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
             val finished = process.waitFor(2, TimeUnit.SECONDS)
             if (!finished) {
                 process.destroyForcibly()
-                false
+                false to "timeout"
+            } else if (process.exitValue() == 0) {
+                true to ""
             } else {
-                process.exitValue() == 0
+                false to "exit_${process.exitValue()}:$output"
             }
-        }.getOrDefault(false)
+        } catch (t: Throwable) {
+            false to "shell:${t.message}"
+        }
     }
 
     private fun runCommand(vararg command: String): String? {

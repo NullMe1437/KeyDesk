@@ -92,17 +92,33 @@ class SettingsActivity : ComponentActivity() {
                         }
                     }
                     val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
-                        shizukuStatus = if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                            ShizukuAvailability.READY
-                        } else {
-                            ShizukuRecentsClient.getAvailability(this@SettingsActivity)
+                        runOnUiThread {
+                            shizukuStatus = if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                                ShizukuAvailability.READY
+                            } else {
+                                ShizukuRecentsClient.getAvailability(this@SettingsActivity)
+                            }
                         }
                     }
+                    val binderReceivedListener = Shizuku.OnBinderReceivedListener {
+                        runOnUiThread { refreshSystemStates() }
+                    }
+                    val binderDeadListener = Shizuku.OnBinderDeadListener {
+                        runOnUiThread { refreshSystemStates() }
+                    }
                     lifecycleOwner.lifecycle.addObserver(observer)
-                    runCatching { Shizuku.addRequestPermissionResultListener(shizukuListener) }
+                    runCatching {
+                        Shizuku.addRequestPermissionResultListener(shizukuListener)
+                        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+                        Shizuku.addBinderDeadListener(binderDeadListener)
+                    }
                     onDispose {
                         lifecycleOwner.lifecycle.removeObserver(observer)
-                        runCatching { Shizuku.removeRequestPermissionResultListener(shizukuListener) }
+                        runCatching {
+                            Shizuku.removeRequestPermissionResultListener(shizukuListener)
+                            Shizuku.removeBinderReceivedListener(binderReceivedListener)
+                            Shizuku.removeBinderDeadListener(binderDeadListener)
+                        }
                     }
                 }
 

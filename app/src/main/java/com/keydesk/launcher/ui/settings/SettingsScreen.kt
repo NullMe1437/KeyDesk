@@ -352,7 +352,7 @@ private fun ControlTab(
                 Text("Shizuku 按需清后台", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 val shizukuDesc = when (shizukuStatus) {
                     ShizukuAvailability.NOT_INSTALLED -> "状态：未检测到 Shizuku（仅影响“一键清后台”动作，不影响桌面和开应用）"
-                    ShizukuAvailability.NOT_RUNNING -> "状态：Shizuku 当前未运行，需打开 Shizuku 激活后才可清后台"
+                    ShizukuAvailability.NOT_RUNNING -> "状态：未收到 Shizuku 连接（若 Shizuku 已激活，请先彻底关闭并重开 KeyDesk，或在开发者选项中开启「禁止权限监控」）"
                     ShizukuAvailability.PERMISSION_REQUIRED -> "状态：Shizuku 已运行，尚未向 KeyDesk 授权"
                     ShizukuAvailability.READY -> "状态：已就绪（按需执行，平时 0 常驻后台）"
                 }
