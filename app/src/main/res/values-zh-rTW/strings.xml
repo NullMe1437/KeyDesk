@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KeyDesk</string>
+
+    <!-- Common & Shared -->
+    <string name="action_clear_recents">一鍵清後台 (Shizuku)</string>
+    <string name="clone_label_suffix">&#160;(分身)</string>
+    <string name="clone_badge">分身</string>
+    <string name="unknown_error">未知錯誤</string>
+    <string name="common_close">關閉</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_save">保存</string>
+    <string name="common_delete">刪除</string>
+    <string name="common_apply">應用</string>
+    <string name="common_clear">清空</string>
+    <string name="common_refresh">重新整理</string>
+    <string name="common_settings">設置</string>
+    <string name="common_open">打開</string>
+    <string name="common_remove">移除</string>
+    <string name="common_add">新增</string>
+    <string name="common_done">完成</string>
+    <string name="common_go_settings">去設置</string>
+
+    <!-- Presets & Validation Errors -->
+    <string name="uri_preset_alipay_scan">支付寶掃一掃</string>
+    <string name="uri_preset_alipay_pay">支付寶付款碼</string>
+    <string name="uri_preset_alipay_transit">支付寶乘車碼</string>
+    <string name="uri_preset_bilibili_web">B站網頁</string>
+    <string name="uri_err_empty">連結不能為空</string>
+    <string name="uri_err_too_long">連結過長（最多 1024 字元）</string>
+    <string name="uri_err_whitespace">連結不能包含空格或換行</string>
+    <string name="uri_err_blocked_scheme">出於安全限制，不支援 %1$s: 協議</string>
+    <string name="uri_err_incomplete">協議連結內容不完整</string>
+    <string name="uri_err_invalid_format">請輸入有效網址（https://...）或應用協議（如 alipayqr://...）</string>
+
+    <string name="font_err_too_large">字體檔案過大（上限 35 MB）</string>
+    <string name="font_err_unreadable">無法讀取所選字體檔案</string>
+    <string name="font_err_too_small">所選檔案不是有效的字體檔案</string>
+    <string name="font_err_unsupported">僅支援 .ttf / .otf / .ttc 字體檔案</string>
+    <string name="font_err_parse_failed">系統無法解析該字體檔案</string>
+
+    <string name="recents_err_timeout">連接 Shizuku 服務逾時</string>
+    <string name="recents_err_exec_failed">執行清理指令失敗</string>
+    <string name="recents_err_unknown">未知錯誤</string>
+
+    <!-- Fonts -->
+    <string name="font_system_sans">系統默認</string>
+    <string name="font_system_mono">系統等寬</string>
+    <string name="font_system_serif">系統襯線</string>
+    <string name="font_jetbrains">JetBrains</string>
+    <string name="font_orbitron">科幻幾何</string>
+    <string name="font_audiowide">賽博流線</string>
+    <string name="font_cinzel">古典羅馬</string>
+    <string name="font_fredoka">圓潤柔和</string>
+    <string name="font_dancing_script">靈動手寫</string>
+    <string name="font_pacifico">復古筆刷</string>
+    <string name="font_great_vibes">優雅花體</string>
+    <string name="font_unifraktur">哥特黑體</string>
+    <string name="font_silkscreen">復古像素</string>
+    <string name="font_custom_local">自定義字體</string>
+
+    <!-- Home, Drawer & Keyboard -->
+    <string name="home_unbound_fmt">未綁定: %1$s</string>
+    <string name="home_launch_failed_fmt">未能打開 %1$s</string>
+    <string name="home_clearing_recents">正在清理後台...</string>
+    <string name="home_cleared_recents_fmt">已清理 %1$d 個後台任務</string>
+    <string name="home_no_recents_to_clear">後台已無可清理任務</string>
+    <string name="home_shizuku_not_running_short">Shizuku 未運行，無法清後台</string>
+    <string name="home_shizuku_perm_required">請先在 KeyDesk 設置中授權 Shizuku</string>
+    <string name="home_clear_failed_fmt">清理失敗: %1$s</string>
+    <string name="home_shortcut_need_default">請先將 KeyDesk 設為默認桌面以使用快捷方式</string>
+    <string name="home_uri_open_failed_fmt">未能打開連結：%1$s</string>
+    <string name="drawer_title_fmt">應用抽屜 (%1$d)</string>
+    <string name="drawer_search_hint">搜尋應用名或包名</string>
+    <string name="escape_countdown_hint">繼續按住 %1$ds 退出 KeyDesk 恢復原桌面</string>
+
+    <!-- SettingsActivity Snackbars -->
+    <string name="snack_target_file_unwritable">無法寫入目標檔案</string>
+    <string name="snack_export_success">已匯出配置檔案</string>
+    <string name="snack_export_failed_fmt">匯出失敗：%1$s</string>
+    <string name="snack_target_file_unreadable">無法讀取所選檔案</string>
+    <string name="snack_import_success_fmt">配置匯入成功（共 %1$d 條綁定）</string>
+    <string name="snack_import_invalid">配置檔案格式無效，匯入失敗</string>
+    <string name="snack_font_imported_fmt">已匯入字體：%1$s</string>
+    <string name="snack_font_import_failed_fmt">字體匯入失敗：%1$s</string>
+    <string name="snack_visualizer_enabled">已開啟實驗性音樂頻譜組件</string>
+    <string name="snack_visualizer_perm_needed">需要音訊捕獲（錄音）權限才能捕獲頻譜（僅桌面亮屏運行，不錄音不聯網）</string>
+    <string name="snack_desktop_enabled">已啟用 KeyDesk 桌面模式</string>
+    <string name="snack_desktop_disabled">已關閉桌面模式，並恢復系統桌面選項</string>
+    <string name="snack_shizuku_open_first">Shizuku 未運行，請先打開 Shizuku 激活</string>
+    <string name="snack_testing_clear_recents">正在測試清理後台...</string>
+    <string name="snack_test_clear_success_fmt">測試完成：清理了 %1$d 個後台任務</string>
+    <string name="snack_test_shizuku_not_running">Shizuku 未運行</string>
+    <string name="snack_test_shizuku_no_perm">尚未授予 Shizuku 權限</string>
+    <string name="snack_test_clear_failed_fmt">測試失敗：%1$s</string>
+    <string name="snack_uri_open_failed">未能打開連結，請檢查對應應用是否已安裝或協議是否有效</string>
+    <string name="snack_binding_saved_fmt">已綁定 %1$s</string>
+    <string name="snack_binding_removed_fmt">已移除 %1$s</string>
+    <string name="snack_clipboard_copied">配置已複製到剪貼板</string>
+    <string name="snack_clipboard_empty">剪貼板為空，請先複製配置 JSON</string>
+    <string name="snack_clipboard_import_ok_fmt">剪貼板匯入成功（共 %1$d 條綁定）</string>
+    <string name="snack_clipboard_import_invalid">剪貼板配置格式無效，匯入失敗</string>
+    <string name="snack_custom_font_cleared">已清除自定義本機字體</string>
+
+    <!-- Settings Tabs & ControlTab -->
+    <string name="tab_control">總控</string>
+    <string name="tab_bindings">鍵位表</string>
+    <string name="tab_appearance">外觀</string>
+    <string name="tab_all_apps">全部應用</string>
+    <string name="subtitle_default_home">當前已是默認桌面</string>
+    <string name="subtitle_minimal_launcher">極簡鍵盤桌面</string>
+    <string name="cd_refresh_apps">重新整理應用清單</string>
+
+    <string name="quickstart_title">快速上手</string>
+    <string name="quickstart_body">1. 先在「鍵位表」綁定常用應用（如微信 v1/v2、清後台 ht）\n2. 在「外觀」即時預覽並調整透明度與鍵盤位置\n3. 打開下方「桌面模式總開關」並設為默認桌面即可使用</string>
+
+    <string name="theme_title">界面主題（黑夜模式）</string>
+    <string name="theme_system">跟隨系統</string>
+    <string name="theme_light">淺色模式</string>
+    <string name="theme_dark">深色模式</string>
+
+    <string name="lang_title">界面語言</string>
+    <string name="lang_system">跟隨系統</string>
+
+    <string name="desktop_switch_title">桌面模式總開關</string>
+    <string name="desktop_switch_desc">關閉後會立即停用 KeyDesk 桌面入口並切回原桌面</string>
+    <string name="desktop_status_default">狀態：已設為系統默認主畫面</string>
+    <string name="desktop_status_enabled">狀態：已啟用桌面入口，請在系統設置中設為主畫面</string>
+    <string name="desktop_status_disabled">狀態：未啟用桌面模式（當前使用系統原桌面）</string>
+    <string name="btn_switch_default_home">切換默認桌面</string>
+    <string name="btn_set_default_home">設為默認桌面</string>
+
+    <string name="drawer_toggle_title">桌面空白處上滑打開應用抽屜</string>
+    <string name="drawer_toggle_desc">僅在鍵盤以外的空白壁紙區域上滑觸發，自動避開底部全面屏手勢區；抽屜內自帶搜尋框</string>
+
+    <string name="safety_title">防卡死與恢復機制</string>
+    <string name="reboot_restore_title">重啟手機後自動恢復原桌面</string>
+    <string name="reboot_restore_desc">偵測到手機重啟後自動停用桌面模式，防止意外卡死</string>
+    <string name="escape_duration_title">緊急退出（長按退格鍵）時長</string>
+    <string name="seconds_fmt">%1$d 秒</string>
+    <string name="float_seconds_fmt">%1$.1f 秒</string>
+    <string name="safety_enter_hint">提示：長按回車鍵 0.6 秒可隨時打開本設置頁。</string>
+
+    <string name="shizuku_card_title">Shizuku 按需清後台</string>
+    <string name="shizuku_not_installed">狀態：未偵測到 Shizuku（僅影響「一鍵清後台」動作，不影響桌面和開應用）</string>
+    <string name="shizuku_not_running">狀態：未收到 Shizuku 連接（若 Shizuku 已激活，請先徹底關閉並重開 KeyDesk，或在開發者選項中開啟「禁止權限監控」）</string>
+    <string name="shizuku_perm_required">狀態：Shizuku 已運行，尚未向 KeyDesk 授權</string>
+    <string name="shizuku_ready">狀態：已就緒（按需執行，平時 0 常駐後台）</string>
+    <string name="btn_grant_shizuku">授權 Shizuku</string>
+    <string name="btn_test_clear_recents">立即測試清後台</string>
+    <string name="btn_whitelist_fmt">保護白名單 (%1$d)</string>
+
+    <string name="backup_card_title">鍵位與外觀備份</string>
+    <string name="backup_card_desc_fmt">當前已保存 %1$d 條快捷鍵綁定；支援檔案備份（無需儲存權限）與剪貼板快速遷移</string>
+    <string name="btn_export_file">匯出檔案 (.json)</string>
+    <string name="btn_import_file">匯入檔案 (.json)</string>
+    <string name="btn_export_clipboard">複製到剪貼板</string>
+    <string name="btn_import_clipboard">從剪貼板匯入</string>
+
+    <string name="whitelist_dialog_title">清後台保護白名單</string>
+    <string name="whitelist_dialog_desc">KeyDesk、Shizuku、HomeSnap 與系統桌面始終受保護；勾選的應用也會在清後台時跳過。</string>
+    <string name="whitelist_search_hint">搜尋應用</string>
+
+    <!-- BindingsTab & Dialogs -->
+    <string name="bindings_search_hint">搜尋應用名、包名或快捷方式（如 微信 / 掃一掃）</string>
+    <string name="bindings_filter_all_fmt">全部 (%1$d)</string>
+    <string name="bindings_filter_bound_fmt">已綁定 (%1$d)</string>
+    <string name="shortcut_perm_banner">將 KeyDesk 設為默認桌面後，即可展開綁定微信/支付寶/TIM 等應用的「掃一掃 / 付款碼」長按快捷方式。</string>
+    <string name="clear_recents_hint">內置系統動作 · 推薦綁定 ht</string>
+    <string name="tap_to_configure">點擊設置</string>
+    <string name="uri_card_title">網頁 / 協議連結（實驗性）</string>
+    <string name="uri_card_desc">綁定常用網址（https://...）或應用協議（如支付寶掃一掃）；支援即時測試</string>
+    <string name="shortcuts_toggle_fmt">長按快捷方式 (%1$d)%2$s</string>
+    <string name="shortcuts_bound_suffix_fmt">&#160;· 已綁 %1$d</string>
+    <string name="shortcuts_collapse">收起 ▴</string>
+    <string name="shortcuts_expand">展開 ▾</string>
+    <string name="cd_test_uri">測試打開</string>
+    <string name="cd_test_shortcut">測試快捷方式</string>
+
+    <string name="bind_dialog_title_fmt">設置快捷鍵 · %1$s</string>
+    <string name="bind_dialog_existing">已綁定快捷鍵（點擊垃圾桶移除）：</string>
+    <string name="bind_dialog_label_tag_fmt">&#160;· 標籤「%1$s」</string>
+    <string name="bind_dialog_input_label">輸入快捷鍵</string>
+    <string name="bind_dialog_input_placeholder">單鍵(w)、雙鍵(v1/v2/ht) 或 f1~f10</string>
+    <string name="bind_dialog_suggest_ht">快捷填入 ht</string>
+    <string name="trigger_hint_single">識別為：單鍵 + 回車觸發</string>
+    <string name="trigger_hint_double">識別為：雙鍵直接觸發（無需回車）</string>
+    <string name="trigger_hint_fn">識別為：F 功能單鍵直達</string>
+    <string name="bind_dialog_key_invalid">請輸入 1~2 位字母/數字（a-z, 0-9），或 f1~f10</string>
+    <string name="fn_custom_label_title">可選：自定義短標籤（1~2字）</string>
+    <string name="fn_custom_label_placeholder_fmt">如：微1、相機；留空顯示 %1$s</string>
+    <string name="bind_dialog_conflict_fmt">注意：%1$s 當前已綁定「%2$s」，保存後將覆蓋原綁定。</string>
+    <string name="btn_save_binding">保存綁定</string>
+
+    <string name="uri_dialog_title_add">新增網頁 / 協議連結</string>
+    <string name="uri_dialog_title_edit">編輯網頁 / 協議連結</string>
+    <string name="uri_dialog_templates">常用模板（點擊填入）：</string>
+    <string name="uri_dialog_name_label">名稱</string>
+    <string name="uri_dialog_name_hint">例如：支付寶掃一掃 / B站</string>
+    <string name="uri_dialog_url_label">連結或協議</string>
+    <string name="uri_dialog_url_hint">https://... 或 alipayqr://...</string>
+    <string name="uri_dialog_test_fmt">測試打開 (%1$s)</string>
+    <string name="uri_dialog_key_hint">例如 s0、b1 或 f1~f10</string>
+    <string name="uri_dialog_fn_placeholder_fmt">如：掃碼；留空顯示 %1$s</string>
+    <string name="uri_dialog_disclaimer">實驗性提示：自定義協議依賴目標應用是否開放入口及系統路由支援，並非所有分身或冷門協議都能直達。</string>
+
+    <!-- AppearanceTab & Live Preview -->
+    <string name="btn_open_live_preview">在真實動態壁紙上即時預覽與拖曳調節</string>
+    <string name="card_kb_material_title">鍵盤材質與邊框風格</string>
+    <string name="preset_smoked_rec">煙熏微框（推薦）</string>
+    <string name="preset_smoked">煙熏微框</string>
+    <string name="preset_frameless">無框微影</string>
+    <string name="preset_wireframe">極細線框</string>
+    <string name="slider_key_bg_alpha">按鍵底色透明度</string>
+    <string name="slider_border_alpha">邊框透明度</string>
+    <string name="slider_char_alpha">字元透明度</string>
+    <string name="slider_char_scale">字元大小縮放</string>
+    <string name="slider_corner_radius">按鍵圓角</string>
+    <string name="slider_kb_width">鍵盤寬度</string>
+    <string name="slider_key_height">按鍵高度</string>
+    <string name="label_kb_fonts">鍵盤字體（含開源花體）</string>
+    <string name="label_kb_fonts_short">鍵盤字體</string>
+    <string name="btn_import_custom_font">匯入本機字體 (.ttf / .otf)</string>
+    <string name="btn_clear_custom_font_fmt">清除「%1$s」</string>
+
+    <string name="card_fn_bar_title">F1–Fn 單鍵快捷欄</string>
+    <string name="switch_fn_bar_enable">啟用 F1–Fn 快捷行/列</string>
+    <string name="switch_fn_bar_short">F1–Fn 單鍵快捷欄</string>
+    <string name="pos_top">頂部</string>
+    <string name="pos_bottom">底部</string>
+    <string name="pos_left">左側</string>
+    <string name="pos_right">右側</string>
+    <string name="pos_split_sides">左右平分</string>
+    <string name="hint_split_sides">提示：左右平分時單鍵較窄，建議將鍵盤寬度調至 95%～100%。</string>
+    <string name="slider_fn_count">F 鍵數量 (Fn)</string>
+    <string name="count_items_fmt">%1$d 個</string>
+
+    <string name="card_interaction_title">互動與壁紙適配</string>
+    <string name="label_color_tone">明暗配色模式</string>
+    <string name="tone_auto_wallpaper">自動適配壁紙</string>
+    <string name="tone_auto_short">自動壁紙</string>
+    <string name="tone_light_text">淺字暗影</string>
+    <string name="tone_dark_text">深字亮影</string>
+    <string name="switch_idle_dim">無操作待機自動淡化</string>
+    <string name="switch_idle_dim_short">待機自動淡化</string>
+    <string name="slider_idle_alpha">待機淡化透明度</string>
+    <string name="slider_idle_delay">進入待機延遲</string>
+    <string name="switch_buffer_pill">顯示首字元緩衝提示</string>
+    <string name="slider_buffer_timeout">首字元自動清空逾時</string>
+    <string name="switch_haptic">按鍵觸感震動反饋</string>
+
+    <string name="color_main_title">主鍵盤字元顏色</string>
+    <string name="color_auto_tone">自動/隨明暗</string>
+    <string name="color_custom_hex_placeholder">自定義色碼，如 #FFFFFF</string>
+    <string name="color_fn_title">F1–Fn 快捷鍵顏色</string>
+    <string name="color_follow_main">跟隨主鍵盤</string>
+    <string name="color_auto_accent">自動取壁紙色</string>
+    <string name="color_custom">自選顏色</string>
+    <string name="color_fn_hex_placeholder">F 鍵色碼，如 #6EE7B7</string>
+    <string name="swatch_pure_white">純白</string>
+    <string name="swatch_warm_white">暖白</string>
+    <string name="swatch_light_gray">淺灰</string>
+    <string name="swatch_deep_ink">深墨</string>
+    <string name="swatch_ice_blue">冰藍</string>
+    <string name="swatch_mint">薄荷</string>
+    <string name="swatch_sakura">櫻粉</string>
+    <string name="swatch_amber">琥珀</string>
+    <string name="swatch_lavender">薰衣草</string>
+    <string name="swatch_coral">珊瑚</string>
+
+    <string name="card_text_title">桌面文本框（可選）</string>
+    <string name="card_text_desc">在壁紙上展示自定義座右銘或裝飾文字，支援橫排與豎排</string>
+    <string name="switch_text_enable">啟用桌面文本框</string>
+    <string name="text_input_label">展示文本（換行可分列顯示）</string>
+    <string name="text_input_placeholder">例如：清風徐來</string>
+    <string name="text_orientation_label">排列方向</string>
+    <string name="orient_horizontal">橫向</string>
+    <string name="orient_vertical_rtl">豎排 (右→左)</string>
+    <string name="orient_vertical_ltr">豎排 (左→右)</string>
+    <string name="text_font_label">文本字體</string>
+    <string name="text_custom_font_hint">匯入的本機字體同樣可在上方「鍵盤字體」中選用，無需儲存權限。</string>
+    <string name="slider_text_size">文本字號</string>
+    <string name="slider_text_size_short">字號</string>
+    <string name="slider_text_bold">字體加粗（適配細字體）</string>
+    <string name="bold_default_weight">原字重</string>
+    <string name="slider_text_alpha">文本透明度</string>
+    <string name="slider_alpha_short">透明度</string>
+    <string name="slider_letter_spacing">字元間距</string>
+    <string name="text_color_label">文本顏色</string>
+    <string name="color_follow_wallpaper">跟隨壁紙明暗</string>
+    <string name="switch_text_idle_dim">隨鍵盤待機一起淡化</string>
+    <string name="btn_go_preview_drag">去真實壁紙預覽頁拖曳定位</string>
+
+    <string name="card_viz_title">桌面音樂頻譜（實驗性）</string>
+    <string name="card_viz_desc">需音訊捕獲（錄音）權限；僅在桌面亮屏前台運行，切走或熄屏立刻釋放（0 後台耗電，0 聯網）。受系統或藍牙編碼限制，不保證所有機型生效。</string>
+    <string name="viz_perm_granted">權限狀態：已授權音訊捕獲（僅桌面可見時運行）</string>
+    <string name="viz_perm_missing">權限狀態：尚未授予錄音權限，開啟後需授權方可讀取頻譜</string>
+    <string name="viz_style_label">頻譜形態</string>
+    <string name="viz_style_bars">律動音頻條</string>
+    <string name="viz_style_ring">環形音圈</string>
+    <string name="slider_viz_bars">頻譜條數</string>
+    <string name="viz_bars_fmt">%1$d 條</string>
+    <string name="slider_viz_width">頻譜寬度</string>
+    <string name="slider_viz_height">頻譜高度</string>
+    <string name="slider_viz_ring_inner">音圈內徑</string>
+    <string name="slider_viz_ring_length">外條最大長度</string>
+    <string name="slider_viz_sensitivity">跳動靈敏度</string>
+    <string name="viz_color_label">頻譜顏色</string>
+    <string name="viz_color_auto">自動主題色</string>
+    <string name="switch_viz_symmetric">對稱鏡像律動</string>
+    <string name="switch_viz_hide_silent">無音樂時自動隱藏</string>
+
+    <string name="all_apps_search_hint">搜尋並打開未綁定快捷鍵的應用</string>
+
+    <!-- Live Preview -->
+    <string name="preview_tab_keyboard">鍵盤外觀</string>
+    <string name="preview_tab_text">桌面文本</string>
+    <string name="preview_tab_viz">音樂頻譜</string>
+    <string name="preview_drag_text_chip">拖動：文本框</string>
+    <string name="preview_drag_kb_chip">拖動：鍵盤</string>
+    <string name="preview_drag_viz_chip">拖動：頻譜</string>
+    <string name="preview_drag_hint_text">當前拖動：文本框（在空白處滑動定位）</string>
+    <string name="preview_drag_hint_viz">當前拖動：音樂頻譜（在空白處滑動定位）</string>
+    <string name="preview_drag_hint_kb">當前拖動：鍵盤（在空白處滑動定位）</string>
+    <string name="preview_collapse_panel">收起參數</string>
+    <string name="preview_expand_panel">展開參數</string>
+    <string name="preview_reset_pos">重置位置</string>
+    <string name="preview_preset_title">材質與風格預設</string>
+    <string name="preview_text_sample">桌面文本預覽</string>
+    <string name="preview_viz_notice">實驗性組件：僅預覽樣式位置；真實音訊捕獲需在「外觀」頁開啟並授予錄音權限。</string>
+    <string name="switch_viz_enable_preview">啟用桌面音樂頻譜</string>
+
+    <string name="dp_fmt">%1$d dp</string>
+    <string name="sp_fmt">%1$d sp</string>
+    <string name="pct_fmt">%1$d%%</string>
+</resources>

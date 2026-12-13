@@ -62,11 +62,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.keydesk.launcher.R
 import com.keydesk.launcher.data.AppThemeMode
 import com.keydesk.launcher.data.BindingTarget
 import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.data.KeyBinding
 import com.keydesk.launcher.domain.KeyBindingValidator
+import com.keydesk.launcher.ui.i18n.LocalLocalizedResources
+import com.keydesk.launcher.ui.i18n.localizedDisplayLabel
+import com.keydesk.launcher.ui.i18n.str
 import com.keydesk.launcher.ui.theme.ResolvedKeyPalette
 import java.util.Locale
 
@@ -100,6 +104,7 @@ fun AppDrawerOverlay(
         } else {
             Color(0xF0F8FAFC)
         }
+        val res = LocalLocalizedResources.current
         val dismissThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
         var search by remember { mutableStateOf("") }
         var dragAccumulator by remember { mutableFloatStateOf(0f) }
@@ -160,22 +165,22 @@ fun AppDrawerOverlay(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "应用抽屉 (${apps.size})",
+                                text = str(R.string.drawer_title_fmt, apps.size),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = onRefresh) {
-                                    Icon(Icons.Filled.Refresh, contentDescription = "刷新")
+                                    Icon(Icons.Filled.Refresh, contentDescription = str(R.string.common_refresh))
                                 }
                                 IconButton(onClick = {
                                     onDismiss()
                                     onOpenSettings()
                                 }) {
-                                    Icon(Icons.Filled.Settings, contentDescription = "设置")
+                                    Icon(Icons.Filled.Settings, contentDescription = str(R.string.common_settings))
                                 }
                                 IconButton(onClick = onDismiss) {
-                                    Icon(Icons.Filled.Close, contentDescription = "关闭")
+                                    Icon(Icons.Filled.Close, contentDescription = str(R.string.common_close))
                                 }
                             }
                         }
@@ -188,11 +193,11 @@ fun AppDrawerOverlay(
                         trailingIcon = {
                             if (search.isNotEmpty()) {
                                 IconButton(onClick = { search = "" }) {
-                                    Icon(Icons.Filled.Clear, contentDescription = "清空")
+                                    Icon(Icons.Filled.Clear, contentDescription = str(R.string.common_clear))
                                 }
                             }
                         },
-                        placeholder = { Text("搜索应用名或包名") },
+                        placeholder = { Text(str(R.string.drawer_search_hint)) },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -222,6 +227,7 @@ fun AppDrawerOverlay(
                                         runCatching { it.toBitmap(96, 96).asImageBitmap() }.getOrNull()
                                     }
                                 }
+                                val displayName = item.localizedDisplayLabel(res)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -236,7 +242,7 @@ fun AppDrawerOverlay(
                                     if (bitmap != null) {
                                         Image(
                                             bitmap = bitmap,
-                                            contentDescription = item.displayLabel,
+                                            contentDescription = displayName,
                                             modifier = Modifier
                                                 .size(40.dp)
                                                 .clip(RoundedCornerShape(10.dp))
@@ -250,7 +256,7 @@ fun AppDrawerOverlay(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = item.displayLabel.take(1).uppercase(),
+                                                text = displayName.take(1).uppercase(),
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
@@ -259,7 +265,7 @@ fun AppDrawerOverlay(
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = item.displayLabel,
+                                            text = displayName,
                                             fontWeight = FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis

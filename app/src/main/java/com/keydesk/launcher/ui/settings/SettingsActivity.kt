@@ -34,16 +34,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.keydesk.launcher.KeyDeskApp
+import com.keydesk.launcher.R
 import com.keydesk.launcher.data.AppThemeMode
-import com.keydesk.launcher.data.BindingTarget
 import com.keydesk.launcher.data.CustomFontManager
+import com.keydesk.launcher.data.FontImportException
 import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.data.KeyFontId
-import com.keydesk.launcher.data.displayLabel
 import com.keydesk.launcher.domain.LauncherStateController
 import com.keydesk.launcher.shizuku.ClearRecentsResult
 import com.keydesk.launcher.shizuku.ShizukuAvailability
 import com.keydesk.launcher.shizuku.ShizukuRecentsClient
+import com.keydesk.launcher.ui.i18n.LocalLocalizedResources
+import com.keydesk.launcher.ui.i18n.ProvideLocalizedResources
+import com.keydesk.launcher.ui.i18n.localizedDisplayLabel
+import com.keydesk.launcher.ui.i18n.localizedLabel
+import com.keydesk.launcher.ui.i18n.localizedMessage
+import com.keydesk.launcher.ui.i18n.localizedReason
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,350 +84,385 @@ class SettingsActivity : ComponentActivity() {
             val colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()
 
             MaterialTheme(colorScheme = colorScheme) {
-                val scope = rememberCoroutineScope()
-                val lifecycleOwner = LocalLifecycleOwner.current
+                ProvideLocalizedResources(settings.appLanguage) {
+                    val res = LocalLocalizedResources.current
+                    val scope = rememberCoroutineScope()
+                    val lifecycleOwner = LocalLifecycleOwner.current
 
-                var installedApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
-                var appsLoading by remember { mutableStateOf(true) }
-                var desktopEnabled by remember {
-                    mutableStateOf(LauncherStateController.isDesktopModeEnabled(this))
-                }
-                var isDefaultHome by remember {
-                    mutableStateOf(LauncherStateController.isCurrentlyDefaultHome(this))
-                }
-                var hasShortcutHostPermission by remember {
-                    mutableStateOf(inventoryRepo.hasShortcutHostPermission())
-                }
-                var shizukuStatus by remember {
-                    mutableStateOf(ShizukuRecentsClient.getAvailability(this))
-                }
-                var hasRecordAudioPermission by remember {
-                    mutableStateOf(
-                        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
-                            PackageManager.PERMISSION_GRANTED
-                    )
-                }
-                var snackbarMessage by remember { mutableStateOf<String?>(null) }
+                    var installedApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
+                    var appsLoading by remember { mutableStateOf(true) }
+                    var desktopEnabled by remember {
+                        mutableStateOf(LauncherStateController.isDesktopModeEnabled(this))
+                    }
+                    var isDefaultHome by remember {
+                        mutableStateOf(LauncherStateController.isCurrentlyDefaultHome(this))
+                    }
+                    var hasShortcutHostPermission by remember {
+                        mutableStateOf(inventoryRepo.hasShortcutHostPermission())
+                    }
+                    var shizukuStatus by remember {
+                        mutableStateOf(ShizukuRecentsClient.getAvailability(this))
+                    }
+                    var hasRecordAudioPermission by remember {
+                        mutableStateOf(
+                            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+                                PackageManager.PERMISSION_GRANTED
+                        )
+                    }
+                    var snackbarMessage by remember { mutableStateOf<String?>(null) }
 
-                fun refreshSystemStates() {
-                    desktopEnabled = LauncherStateController.isDesktopModeEnabled(this)
-                    isDefaultHome = LauncherStateController.isCurrentlyDefaultHome(this)
-                    hasShortcutHostPermission = inventoryRepo.hasShortcutHostPermission()
-                    shizukuStatus = ShizukuRecentsClient.getAvailability(this)
-                    hasRecordAudioPermission = ContextCompat.checkSelfPermission(
-                        this,
-                        Manifest.permission.RECORD_AUDIO
-                    ) == PackageManager.PERMISSION_GRANTED
-                }
+                    fun refreshSystemStates() {
+                        desktopEnabled = LauncherStateController.isDesktopModeEnabled(this)
+                        isDefaultHome = LauncherStateController.isCurrentlyDefaultHome(this)
+                        hasShortcutHostPermission = inventoryRepo.hasShortcutHostPermission()
+                        shizukuStatus = ShizukuRecentsClient.getAvailability(this)
+                        hasRecordAudioPermission = ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.RECORD_AUDIO
+                        ) == PackageManager.PERMISSION_GRANTED
+                    }
 
-                val homeRoleLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.StartActivityForResult()
-                ) {
-                    refreshSystemStates()
-                }
-
-                val exportFileLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.CreateDocument("application/json")
-                ) { uri ->
-                    if (uri != null) {
-                        runCatching {
-                            val json = settingsRepo.exportToJson()
-                            contentResolver.openOutputStream(uri)?.use { stream ->
-                                stream.write(json.toByteArray(Charsets.UTF_8))
-                            } ?: error("无法写入目标文件")
-                        }.onSuccess {
-                            snackbarMessage = "已导出配置文件"
-                        }.onFailure { err ->
-                            snackbarMessage = "导出失败：${err.message ?: "未知错误"}"
-                        }
-                    }
-                }
-
-                val importFileLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.OpenDocument()
-                ) { uri ->
-                    if (uri != null) {
-                        runCatching {
-                            val raw = contentResolver.openInputStream(uri)
-                                ?.bufferedReader(Charsets.UTF_8)
-                                ?.use { it.readText() }
-                                ?: error("无法读取所选文件")
-                            settingsRepo.importFromJson(raw).getOrThrow()
-                        }.onSuccess { restored ->
-                            snackbarMessage = "配置导入成功（共 ${restored.bindings.size} 条绑定）"
-                        }.onFailure {
-                            snackbarMessage = "配置文件格式无效，导入失败"
-                        }
-                    }
-                }
-
-                val importCustomFontLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.OpenDocument()
-                ) { uri ->
-                    if (uri != null) {
-                        scope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                CustomFontManager.importFromUri(this@SettingsActivity, uri)
-                            }
-                            result.onSuccess { fileName ->
-                                settingsRepo.updateSettings { current ->
-                                    current.copy(
-                                        customFontFileName = fileName,
-                                        customFontRevision = System.currentTimeMillis(),
-                                        desktopText = if (current.desktopText.enabled) {
-                                            current.desktopText.copy(fontId = KeyFontId.CUSTOM_LOCAL)
-                                        } else {
-                                            current.desktopText
-                                        }
-                                    )
-                                }
-                                snackbarMessage = "已导入字体：$fileName"
-                            }.onFailure { err ->
-                                snackbarMessage = "字体导入失败：${err.message ?: "格式不支持"}"
-                            }
-                        }
-                    }
-                }
-
-                val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestPermission()
-                ) { granted ->
-                    hasRecordAudioPermission = granted
-                    if (granted) {
-                        settingsRepo.updateSettings {
-                            it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = true))
-                        }
-                        snackbarMessage = "已开启实验性音乐频谱组件"
-                    } else {
-                        settingsRepo.updateSettings {
-                            it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = false))
-                        }
-                        snackbarMessage = "需要音频捕获（录音）权限才能捕获频谱（仅桌面亮屏运行，不录音不联网）"
-                    }
-                }
-
-                LaunchedEffect(hasShortcutHostPermission) {
-                    appsLoading = true
-                    installedApps = inventoryRepo.loadInstalledApps()
-                    appsLoading = false
-                }
-
-                DisposableEffect(lifecycleOwner) {
-                    val observer = LifecycleEventObserver { _, event ->
-                        if (event == Lifecycle.Event.ON_RESUME) {
-                            refreshSystemStates()
-                        }
-                    }
-                    val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
-                        runOnUiThread {
-                            shizukuStatus = if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                                ShizukuAvailability.READY
-                            } else {
-                                ShizukuRecentsClient.getAvailability(this@SettingsActivity)
-                            }
-                        }
-                    }
-                    val binderReceivedListener = Shizuku.OnBinderReceivedListener {
-                        runOnUiThread { refreshSystemStates() }
-                    }
-                    val binderDeadListener = Shizuku.OnBinderDeadListener {
-                        runOnUiThread { refreshSystemStates() }
-                    }
-                    lifecycleOwner.lifecycle.addObserver(observer)
-                    runCatching {
-                        Shizuku.addRequestPermissionResultListener(shizukuListener)
-                        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
-                        Shizuku.addBinderDeadListener(binderDeadListener)
-                    }
-                    onDispose {
-                        lifecycleOwner.lifecycle.removeObserver(observer)
-                        runCatching {
-                            Shizuku.removeRequestPermissionResultListener(shizukuListener)
-                            Shizuku.removeBinderReceivedListener(binderReceivedListener)
-                            Shizuku.removeBinderDeadListener(binderDeadListener)
-                        }
-                    }
-                }
-
-                SettingsScreen(
-                    settings = settings,
-                    installedApps = installedApps,
-                    appsLoading = appsLoading,
-                    desktopEnabled = desktopEnabled,
-                    isDefaultHome = isDefaultHome,
-                    hasShortcutHostPermission = hasShortcutHostPermission,
-                    shizukuStatus = shizukuStatus,
-                    hasRecordAudioPermission = hasRecordAudioPermission,
-                    snackbarMessage = snackbarMessage,
-                    onConsumeSnackbar = { snackbarMessage = null },
-                    onToggleDesktopMode = { enable ->
-                        if (enable) {
-                            LauncherStateController.enableDesktopMode(this, settingsRepo)
-                            refreshSystemStates()
-                            if (!isDefaultHome) {
-                                val intent = LauncherStateController.createHomeRoleOrSettingsIntent(this)
-                                runCatching { homeRoleLauncher.launch(intent) }
-                            } else {
-                                snackbarMessage = "已启用 KeyDesk 桌面模式"
-                            }
-                        } else {
-                            LauncherStateController.disableDesktopMode(this, settingsRepo)
-                            refreshSystemStates()
-                            snackbarMessage = "已关闭桌面模式，并恢复系统桌面选项"
-                        }
-                    },
-                    onOpenDefaultHomeSettings = {
-                        if (!desktopEnabled) {
-                            LauncherStateController.enableDesktopMode(this, settingsRepo)
-                            refreshSystemStates()
-                        }
-                        val intent = LauncherStateController.createHomeRoleOrSettingsIntent(this)
-                        runCatching { homeRoleLauncher.launch(intent) }
-                    },
-                    onRequestShizukuPermission = {
-                        val requested = ShizukuRecentsClient.requestPermission()
-                        if (!requested) {
-                            snackbarMessage = "Shizuku 未运行，请先打开 Shizuku 激活"
-                        }
+                    val homeRoleLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.StartActivityForResult()
+                    ) {
                         refreshSystemStates()
-                    },
-                    onTestClearRecents = {
-                        scope.launch {
-                            snackbarMessage = "正在测试清理后台..."
-                            when (val res = ShizukuRecentsClient.clearRecentsOnDemand(
-                                this@SettingsActivity,
-                                settings.recentsProtectedPackages
-                            )) {
-                                is ClearRecentsResult.Success -> {
-                                    snackbarMessage = "测试完成：清理了 ${res.removedCount} 个后台任务"
-                                }
+                    }
 
-                                ClearRecentsResult.ShizukuNotRunning -> {
-                                    snackbarMessage = "Shizuku 未运行"
-                                }
+                    val exportFileLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.CreateDocument("application/json")
+                    ) { uri ->
+                        if (uri != null) {
+                            runCatching {
+                                val json = settingsRepo.exportToJson()
+                                contentResolver.openOutputStream(uri)?.use { stream ->
+                                    stream.write(json.toByteArray(Charsets.UTF_8))
+                                } ?: error(res.getString(R.string.snack_target_file_unwritable))
+                            }.onSuccess {
+                                snackbarMessage = res.getString(R.string.snack_export_success)
+                            }.onFailure { err ->
+                                snackbarMessage = res.getString(
+                                    R.string.snack_export_failed_fmt,
+                                    err.message ?: res.getString(R.string.unknown_error)
+                                )
+                            }
+                        }
+                    }
 
-                                ClearRecentsResult.PermissionRequired -> {
-                                    snackbarMessage = "尚未授予 Shizuku 权限"
-                                }
+                    val importFileLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri != null) {
+                            runCatching {
+                                val raw = contentResolver.openInputStream(uri)
+                                    ?.bufferedReader(Charsets.UTF_8)
+                                    ?.use { it.readText() }
+                                    ?: error(res.getString(R.string.snack_target_file_unreadable))
+                                settingsRepo.importFromJson(raw).getOrThrow()
+                            }.onSuccess { restored ->
+                                snackbarMessage = res.getString(
+                                    R.string.snack_import_success_fmt,
+                                    restored.bindings.size
+                                )
+                            }.onFailure {
+                                snackbarMessage = res.getString(R.string.snack_import_invalid)
+                            }
+                        }
+                    }
 
-                                is ClearRecentsResult.Failed -> {
-                                    snackbarMessage = "测试失败：${res.reason}"
+                    val importCustomFontLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri != null) {
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    CustomFontManager.importFromUri(this@SettingsActivity, uri)
+                                }
+                                result.onSuccess { fileName ->
+                                    settingsRepo.updateSettings { current ->
+                                        current.copy(
+                                            customFontFileName = fileName,
+                                            customFontRevision = System.currentTimeMillis(),
+                                            desktopText = if (current.desktopText.enabled) {
+                                                current.desktopText.copy(fontId = KeyFontId.CUSTOM_LOCAL)
+                                            } else {
+                                                current.desktopText
+                                            }
+                                        )
+                                    }
+                                    snackbarMessage = res.getString(R.string.snack_font_imported_fmt, fileName)
+                                }.onFailure { err ->
+                                    val detail = if (err is FontImportException) {
+                                        err.code.localizedMessage(res)
+                                    } else {
+                                        err.message ?: res.getString(R.string.unknown_error)
+                                    }
+                                    snackbarMessage = res.getString(R.string.snack_font_import_failed_fmt, detail)
                                 }
                             }
-                            refreshSystemStates()
                         }
-                    },
-                    onOpenLivePreview = {
-                        startActivity(Intent(this, LiveAppearancePreviewActivity::class.java))
-                    },
-                    onRefreshApps = {
-                        scope.launch {
-                            appsLoading = true
-                            installedApps = inventoryRepo.loadInstalledApps()
-                            appsLoading = false
-                        }
-                    },
-                    onLaunchApp = { appItem ->
-                        val ok = inventoryRepo.launchApp(appItem.toAppTarget())
-                        if (!ok) {
-                            snackbarMessage = "未能打开 ${appItem.displayLabel}"
-                        }
-                    },
-                    onLaunchShortcut = { target ->
-                        if (!inventoryRepo.hasShortcutHostPermission()) {
-                            snackbarMessage = "请先将 KeyDesk 设为默认桌面以使用快捷方式"
-                        } else if (!inventoryRepo.launchShortcut(target)) {
-                            snackbarMessage = "未能打开 ${target.displayLabel()}"
-                        }
-                    },
-                    onTestUriLink = { target ->
-                        if (!inventoryRepo.launchUriLink(target)) {
-                            snackbarMessage = "未能打开链接，请检查对应应用是否已安装或协议是否有效"
-                        }
-                    },
-                    onUpsertBinding = { binding ->
-                        settingsRepo.upsertBinding(binding)
-                        snackbarMessage = "已绑定 ${binding.keyCode.uppercase()}"
-                    },
-                    onRemoveBinding = { keyCode ->
-                        settingsRepo.removeBinding(keyCode)
-                        snackbarMessage = "已移除 ${keyCode.uppercase()}"
-                    },
-                    onUpdateSettings = { transform ->
-                        settingsRepo.updateSettings(transform)
-                    },
-                    onApplyPreset = { preset ->
-                        settingsRepo.applyPreset(preset)
-                    },
-                    onExportConfigFile = {
-                        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-                        exportFileLauncher.launch("KeyDesk-backup-$stamp.json")
-                    },
-                    onImportConfigFile = {
-                        importFileLauncher.launch(
-                            arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")
-                        )
-                    },
-                    onExportConfigClipboard = {
-                        val json = settingsRepo.exportToJson()
-                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("KeyDeskConfig", json))
-                        snackbarMessage = "配置已复制到剪贴板"
-                    },
-                    onImportConfigClipboard = {
-                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val raw = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-                        if (raw.isBlank()) {
-                            snackbarMessage = "剪贴板为空，请先复制配置 JSON"
-                        } else {
-                            settingsRepo.importFromJson(raw)
-                                .onSuccess { restored ->
-                                    snackbarMessage = "剪贴板导入成功（共 ${restored.bindings.size} 条绑定）"
-                                }
-                                .onFailure {
-                                    snackbarMessage = "剪贴板配置格式无效，导入失败"
-                                }
-                        }
-                    },
-                    onImportCustomFont = {
-                        importCustomFontLauncher.launch(
-                            arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*")
-                        )
-                    },
-                    onClearCustomFont = {
-                        CustomFontManager.clearCustomFont(this)
-                        settingsRepo.updateSettings { current ->
-                            current.copy(
-                                customFontFileName = "",
-                                customFontRevision = System.currentTimeMillis(),
-                                appearance = if (current.appearance.keyFontId == KeyFontId.CUSTOM_LOCAL) {
-                                    current.appearance.copy(keyFontId = KeyFontId.SYSTEM_SANS)
-                                } else {
-                                    current.appearance
-                                },
-                                desktopText = if (current.desktopText.fontId == KeyFontId.CUSTOM_LOCAL) {
-                                    current.desktopText.copy(fontId = KeyFontId.SYSTEM_SANS)
-                                } else {
-                                    current.desktopText
-                                }
-                            )
-                        }
-                        snackbarMessage = "已清除自定义本地字体"
-                    },
-                    onToggleVisualizer = { enable ->
-                        if (!enable) {
-                            settingsRepo.updateSettings {
-                                it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = false))
-                            }
-                        } else if (hasRecordAudioPermission) {
+                    }
+
+                    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission()
+                    ) { granted ->
+                        hasRecordAudioPermission = granted
+                        if (granted) {
                             settingsRepo.updateSettings {
                                 it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = true))
                             }
+                            snackbarMessage = res.getString(R.string.snack_visualizer_enabled)
                         } else {
-                            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            settingsRepo.updateSettings {
+                                it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = false))
+                            }
+                            snackbarMessage = res.getString(R.string.snack_visualizer_perm_needed)
                         }
                     }
-                )
+
+                    LaunchedEffect(hasShortcutHostPermission) {
+                        appsLoading = true
+                        installedApps = inventoryRepo.loadInstalledApps()
+                        appsLoading = false
+                    }
+
+                    DisposableEffect(lifecycleOwner) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (event == Lifecycle.Event.ON_RESUME) {
+                                refreshSystemStates()
+                            }
+                        }
+                        val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
+                            runOnUiThread {
+                                shizukuStatus = if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                                    ShizukuAvailability.READY
+                                } else {
+                                    ShizukuRecentsClient.getAvailability(this@SettingsActivity)
+                                }
+                            }
+                        }
+                        val binderReceivedListener = Shizuku.OnBinderReceivedListener {
+                            runOnUiThread { refreshSystemStates() }
+                        }
+                        val binderDeadListener = Shizuku.OnBinderDeadListener {
+                            runOnUiThread { refreshSystemStates() }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        runCatching {
+                            Shizuku.addRequestPermissionResultListener(shizukuListener)
+                            Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+                            Shizuku.addBinderDeadListener(binderDeadListener)
+                        }
+                        onDispose {
+                            lifecycleOwner.lifecycle.removeObserver(observer)
+                            runCatching {
+                                Shizuku.removeRequestPermissionResultListener(shizukuListener)
+                                Shizuku.removeBinderReceivedListener(binderReceivedListener)
+                                Shizuku.removeBinderDeadListener(binderDeadListener)
+                            }
+                        }
+                    }
+
+                    SettingsScreen(
+                        settings = settings,
+                        installedApps = installedApps,
+                        appsLoading = appsLoading,
+                        desktopEnabled = desktopEnabled,
+                        isDefaultHome = isDefaultHome,
+                        hasShortcutHostPermission = hasShortcutHostPermission,
+                        shizukuStatus = shizukuStatus,
+                        hasRecordAudioPermission = hasRecordAudioPermission,
+                        snackbarMessage = snackbarMessage,
+                        onConsumeSnackbar = { snackbarMessage = null },
+                        onToggleDesktopMode = { enable ->
+                            if (enable) {
+                                LauncherStateController.enableDesktopMode(this, settingsRepo)
+                                refreshSystemStates()
+                                if (!isDefaultHome) {
+                                    val intent = LauncherStateController.createHomeRoleOrSettingsIntent(this)
+                                    runCatching { homeRoleLauncher.launch(intent) }
+                                } else {
+                                    snackbarMessage = res.getString(R.string.snack_desktop_enabled)
+                                }
+                            } else {
+                                LauncherStateController.disableDesktopMode(this, settingsRepo)
+                                refreshSystemStates()
+                                snackbarMessage = res.getString(R.string.snack_desktop_disabled)
+                            }
+                        },
+                        onOpenDefaultHomeSettings = {
+                            if (!desktopEnabled) {
+                                LauncherStateController.enableDesktopMode(this, settingsRepo)
+                                refreshSystemStates()
+                            }
+                            val intent = LauncherStateController.createHomeRoleOrSettingsIntent(this)
+                            runCatching { homeRoleLauncher.launch(intent) }
+                        },
+                        onRequestShizukuPermission = {
+                            val requested = ShizukuRecentsClient.requestPermission()
+                            if (!requested) {
+                                snackbarMessage = res.getString(R.string.snack_shizuku_open_first)
+                            }
+                            refreshSystemStates()
+                        },
+                        onTestClearRecents = {
+                            scope.launch {
+                                snackbarMessage = res.getString(R.string.snack_testing_clear_recents)
+                                when (val resClear = ShizukuRecentsClient.clearRecentsOnDemand(
+                                    this@SettingsActivity,
+                                    settings.recentsProtectedPackages
+                                )) {
+                                    is ClearRecentsResult.Success -> {
+                                        snackbarMessage = res.getString(
+                                            R.string.snack_test_clear_success_fmt,
+                                            resClear.removedCount
+                                        )
+                                    }
+
+                                    ClearRecentsResult.ShizukuNotRunning -> {
+                                        snackbarMessage = res.getString(R.string.snack_test_shizuku_not_running)
+                                    }
+
+                                    ClearRecentsResult.PermissionRequired -> {
+                                        snackbarMessage = res.getString(R.string.snack_test_shizuku_no_perm)
+                                    }
+
+                                    is ClearRecentsResult.Failed -> {
+                                        snackbarMessage = res.getString(
+                                            R.string.snack_test_clear_failed_fmt,
+                                            resClear.localizedReason(res)
+                                        )
+                                    }
+                                }
+                                refreshSystemStates()
+                            }
+                        },
+                        onOpenLivePreview = {
+                            startActivity(Intent(this, LiveAppearancePreviewActivity::class.java))
+                        },
+                        onRefreshApps = {
+                            scope.launch {
+                                appsLoading = true
+                                installedApps = inventoryRepo.loadInstalledApps()
+                                appsLoading = false
+                            }
+                        },
+                        onLaunchApp = { appItem ->
+                            val ok = inventoryRepo.launchApp(appItem.toAppTarget())
+                            if (!ok) {
+                                snackbarMessage = res.getString(
+                                    R.string.home_launch_failed_fmt,
+                                    appItem.localizedDisplayLabel(res)
+                                )
+                            }
+                        },
+                        onLaunchShortcut = { target ->
+                            if (!inventoryRepo.hasShortcutHostPermission()) {
+                                snackbarMessage = res.getString(R.string.home_shortcut_need_default)
+                            } else if (!inventoryRepo.launchShortcut(target)) {
+                                snackbarMessage = res.getString(
+                                    R.string.home_launch_failed_fmt,
+                                    target.localizedLabel(res)
+                                )
+                            }
+                        },
+                        onTestUriLink = { target ->
+                            if (!inventoryRepo.launchUriLink(target)) {
+                                snackbarMessage = res.getString(R.string.snack_uri_open_failed)
+                            }
+                        },
+                        onUpsertBinding = { binding ->
+                            settingsRepo.upsertBinding(binding)
+                            snackbarMessage = res.getString(
+                                R.string.snack_binding_saved_fmt,
+                                binding.keyCode.uppercase()
+                            )
+                        },
+                        onRemoveBinding = { keyCode ->
+                            settingsRepo.removeBinding(keyCode)
+                            snackbarMessage = res.getString(
+                                R.string.snack_binding_removed_fmt,
+                                keyCode.uppercase()
+                            )
+                        },
+                        onUpdateSettings = { transform ->
+                            settingsRepo.updateSettings(transform)
+                        },
+                        onApplyPreset = { preset ->
+                            settingsRepo.applyPreset(preset)
+                        },
+                        onExportConfigFile = {
+                            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                            exportFileLauncher.launch("KeyDesk-backup-$stamp.json")
+                        },
+                        onImportConfigFile = {
+                            importFileLauncher.launch(
+                                arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")
+                            )
+                        },
+                        onExportConfigClipboard = {
+                            val json = settingsRepo.exportToJson()
+                            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("KeyDeskConfig", json))
+                            snackbarMessage = res.getString(R.string.snack_clipboard_copied)
+                        },
+                        onImportConfigClipboard = {
+                            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val raw = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+                            if (raw.isBlank()) {
+                                snackbarMessage = res.getString(R.string.snack_clipboard_empty)
+                            } else {
+                                settingsRepo.importFromJson(raw)
+                                    .onSuccess { restored ->
+                                        snackbarMessage = res.getString(
+                                            R.string.snack_clipboard_import_ok_fmt,
+                                            restored.bindings.size
+                                        )
+                                    }
+                                    .onFailure {
+                                        snackbarMessage = res.getString(R.string.snack_clipboard_import_invalid)
+                                    }
+                            }
+                        },
+                        onImportCustomFont = {
+                            importCustomFontLauncher.launch(
+                                arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*")
+                            )
+                        },
+                        onClearCustomFont = {
+                            CustomFontManager.clearCustomFont(this)
+                            settingsRepo.updateSettings { current ->
+                                current.copy(
+                                    customFontFileName = "",
+                                    customFontRevision = System.currentTimeMillis(),
+                                    appearance = if (current.appearance.keyFontId == KeyFontId.CUSTOM_LOCAL) {
+                                        current.appearance.copy(keyFontId = KeyFontId.SYSTEM_SANS)
+                                    } else {
+                                        current.appearance
+                                    },
+                                    desktopText = if (current.desktopText.fontId == KeyFontId.CUSTOM_LOCAL) {
+                                        current.desktopText.copy(fontId = KeyFontId.SYSTEM_SANS)
+                                    } else {
+                                        current.desktopText
+                                    }
+                                )
+                            }
+                            snackbarMessage = res.getString(R.string.snack_custom_font_cleared)
+                        },
+                        onToggleVisualizer = { enable ->
+                            if (!enable) {
+                                settingsRepo.updateSettings {
+                                    it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = false))
+                                }
+                            } else if (hasRecordAudioPermission) {
+                                settingsRepo.updateSettings {
+                                    it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = true))
+                                }
+                            } else {
+                                recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                    )
+                }
             }
         }
     }

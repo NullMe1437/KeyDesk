@@ -1,6 +1,7 @@
 package com.keydesk.launcher.ui.theme
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -10,8 +11,7 @@ import com.keydesk.launcher.data.KeyFontId
 
 data class KeyFontOption(
     val id: KeyFontId,
-    val label: String,
-    val category: String,
+    @StringRes val labelRes: Int,
     val previewSample: String,
     val family: FontFamily
 )
@@ -19,19 +19,19 @@ data class KeyFontOption(
 object KeyFontRegistry {
     val options: List<KeyFontOption> by lazy {
         listOf(
-            KeyFontOption(KeyFontId.SYSTEM_SANS, "系统默认", "基础", "Abc 12", FontFamily.SansSerif),
-            KeyFontOption(KeyFontId.SYSTEM_MONO, "系统等宽", "基础", "Abc 12", FontFamily.Monospace),
-            KeyFontOption(KeyFontId.SYSTEM_SERIF, "系统衬线", "基础", "Abc 12", FontFamily.Serif),
-            KeyFontOption(KeyFontId.JETBRAINS_MONO, "JetBrains", "科技", "Abc 12", FontFamily(Font(R.font.font_jetbrains_mono))),
-            KeyFontOption(KeyFontId.ORBITRON, "科幻几何", "科技", "ABC 12", FontFamily(Font(R.font.font_orbitron))),
-            KeyFontOption(KeyFontId.AUDIOWIDE, "赛博流线", "科技", "ABC 12", FontFamily(Font(R.font.font_audiowide))),
-            KeyFontOption(KeyFontId.CINZEL, "古典罗马", "优雅", "ABC 12", FontFamily(Font(R.font.font_cinzel))),
-            KeyFontOption(KeyFontId.FREDOKA, "圆润柔和", "优雅", "Abc 12", FontFamily(Font(R.font.font_fredoka))),
-            KeyFontOption(KeyFontId.DANCING_SCRIPT, "灵动手写", "花体", "Abc 12", FontFamily(Font(R.font.font_dancing_script))),
-            KeyFontOption(KeyFontId.PACIFICO, "复古笔刷", "花体", "Abc 12", FontFamily(Font(R.font.font_pacifico))),
-            KeyFontOption(KeyFontId.GREAT_VIBES, "优雅花体", "花体", "Abc 12", FontFamily(Font(R.font.font_great_vibes))),
-            KeyFontOption(KeyFontId.UNIFRAKTUR, "哥特黑体", "花体", "Abc 12", FontFamily(Font(R.font.font_unifraktur))),
-            KeyFontOption(KeyFontId.SILKSCREEN, "复古像素", "像素", "ABC 12", FontFamily(Font(R.font.font_silkscreen)))
+            KeyFontOption(KeyFontId.SYSTEM_SANS, R.string.font_system_sans, "Abc 12", FontFamily.SansSerif),
+            KeyFontOption(KeyFontId.SYSTEM_MONO, R.string.font_system_mono, "Abc 12", FontFamily.Monospace),
+            KeyFontOption(KeyFontId.SYSTEM_SERIF, R.string.font_system_serif, "Abc 12", FontFamily.Serif),
+            KeyFontOption(KeyFontId.JETBRAINS_MONO, R.string.font_jetbrains, "Abc 12", FontFamily(Font(R.font.font_jetbrains_mono))),
+            KeyFontOption(KeyFontId.ORBITRON, R.string.font_orbitron, "ABC 12", FontFamily(Font(R.font.font_orbitron))),
+            KeyFontOption(KeyFontId.AUDIOWIDE, R.string.font_audiowide, "ABC 12", FontFamily(Font(R.font.font_audiowide))),
+            KeyFontOption(KeyFontId.CINZEL, R.string.font_cinzel, "ABC 12", FontFamily(Font(R.font.font_cinzel))),
+            KeyFontOption(KeyFontId.FREDOKA, R.string.font_fredoka, "Abc 12", FontFamily(Font(R.font.font_fredoka))),
+            KeyFontOption(KeyFontId.DANCING_SCRIPT, R.string.font_dancing_script, "Abc 12", FontFamily(Font(R.font.font_dancing_script))),
+            KeyFontOption(KeyFontId.PACIFICO, R.string.font_pacifico, "Abc 12", FontFamily(Font(R.font.font_pacifico))),
+            KeyFontOption(KeyFontId.GREAT_VIBES, R.string.font_great_vibes, "Abc 12", FontFamily(Font(R.font.font_great_vibes))),
+            KeyFontOption(KeyFontId.UNIFRAKTUR, R.string.font_unifraktur, "Abc 12", FontFamily(Font(R.font.font_unifraktur))),
+            KeyFontOption(KeyFontId.SILKSCREEN, R.string.font_silkscreen, "ABC 12", FontFamily(Font(R.font.font_silkscreen)))
         )
     }
 

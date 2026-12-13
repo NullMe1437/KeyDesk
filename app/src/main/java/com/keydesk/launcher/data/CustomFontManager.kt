@@ -6,6 +6,16 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
 
+enum class FontImportErrorCode {
+    TOO_LARGE,
+    UNREADABLE,
+    TOO_SMALL,
+    UNSUPPORTED_FORMAT,
+    PARSE_FAILED
+}
+
+class FontImportException(val code: FontImportErrorCode) : Exception(code.name)
+
 object CustomFontManager {
     private const val DIR_NAME = "custom_fonts"
     private const val FILE_NAME = "user_custom_font.ttf"
@@ -38,23 +48,23 @@ object CustomFontManager {
                             if (read <= 0) break
                             totalBytes += read
                             if (totalBytes > MAX_BYTES) {
-                                error("字体文件过大（上限 35 MB）")
+                                throw FontImportException(FontImportErrorCode.TOO_LARGE)
                             }
                             output.write(buffer, 0, read)
                         }
                     }
-                } ?: error("无法读取所选字体文件")
+                } ?: throw FontImportException(FontImportErrorCode.UNREADABLE)
 
                 if (totalBytes < MIN_BYTES) {
-                    error("所选文件不是有效的字体文件")
+                    throw FontImportException(FontImportErrorCode.TOO_SMALL)
                 }
 
                 if (!hasValidFontHeader(tempFile)) {
-                    error("仅支持 .ttf / .otf / .ttc 字体文件")
+                    throw FontImportException(FontImportErrorCode.UNSUPPORTED_FORMAT)
                 }
 
-                val parsed = Typeface.createFromFile(tempFile)
-                checkNotNull(parsed) { "系统无法解析该字体文件" }
+                val parsed = runCatching { Typeface.createFromFile(tempFile) }.getOrNull()
+                    ?: throw FontImportException(FontImportErrorCode.PARSE_FAILED)
 
                 val dest = targetFile(context)
                 dest.parentFile?.mkdirs()

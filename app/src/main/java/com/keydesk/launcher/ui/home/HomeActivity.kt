@@ -44,16 +44,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.keydesk.launcher.KeyDeskApp
+import com.keydesk.launcher.R
 import com.keydesk.launcher.data.BindingTarget
 import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.data.SystemActionId
-import com.keydesk.launcher.data.displayLabel
 import com.keydesk.launcher.domain.KeyDispatchResult
 import com.keydesk.launcher.domain.KeyEventInput
 import com.keydesk.launcher.domain.KeyInputEngine
 import com.keydesk.launcher.domain.LauncherStateController
 import com.keydesk.launcher.shizuku.ClearRecentsResult
 import com.keydesk.launcher.shizuku.ShizukuRecentsClient
+import com.keydesk.launcher.ui.i18n.LocalLocalizedResources
+import com.keydesk.launcher.ui.i18n.ProvideLocalizedResources
+import com.keydesk.launcher.ui.i18n.localizedDisplayLabel
+import com.keydesk.launcher.ui.i18n.localizedLabel
+import com.keydesk.launcher.ui.i18n.localizedReason
 import com.keydesk.launcher.ui.keyboard.KeyDeskKeyboard
 import com.keydesk.launcher.ui.settings.SettingsActivity
 import com.keydesk.launcher.ui.theme.rememberWallpaperPalette
@@ -93,168 +98,180 @@ class HomeActivity : ComponentActivity() {
 
         setContent {
             val settings by settingsRepo.settings.collectAsState()
-            val palette = rememberWallpaperPalette(settings.appearance)
-            val engine = remember { KeyInputEngine(settings.bindings) }
-            val scope = rememberCoroutineScope()
-            val view = LocalView.current
+            ProvideLocalizedResources(settings.appLanguage) {
+                val res = LocalLocalizedResources.current
+                val palette = rememberWallpaperPalette(settings.appearance)
+                val engine = remember { KeyInputEngine(settings.bindings) }
+                val scope = rememberCoroutineScope()
+                val view = LocalView.current
 
-            var bufferedChar by remember { mutableStateOf<Char?>(null) }
-            var statusMessage by remember { mutableStateOf<String?>(null) }
-            var statusTriggerId by remember { mutableLongStateOf(0L) }
-            var drawerVisible by remember { mutableStateOf(false) }
-            var drawerApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
-            var drawerLoading by remember { mutableStateOf(false) }
-            var keyboardIdleAlpha by remember { mutableFloatStateOf(1f) }
-            val visualizerLevels by rememberAudioVisualizerLevels(
-                enabled = settings.audioVisualizer.enabled,
-                style = settings.audioVisualizer.style,
-                barCount = settings.audioVisualizer.barCount,
-                sensitivity = settings.audioVisualizer.sensitivity,
-                symmetric = settings.audioVisualizer.symmetric,
-                previewDemoFallback = false
-            )
+                var bufferedChar by remember { mutableStateOf<Char?>(null) }
+                var statusMessage by remember { mutableStateOf<String?>(null) }
+                var statusTriggerId by remember { mutableLongStateOf(0L) }
+                var drawerVisible by remember { mutableStateOf(false) }
+                var drawerApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
+                var drawerLoading by remember { mutableStateOf(false) }
+                var keyboardIdleAlpha by remember { mutableFloatStateOf(1f) }
+                val visualizerLevels by rememberAudioVisualizerLevels(
+                    enabled = settings.audioVisualizer.enabled,
+                    style = settings.audioVisualizer.style,
+                    barCount = settings.audioVisualizer.barCount,
+                    sensitivity = settings.audioVisualizer.sensitivity,
+                    symmetric = settings.audioVisualizer.symmetric,
+                    previewDemoFallback = false
+                )
 
-            fun showStatus(msg: String) {
-                statusMessage = msg
-                statusTriggerId = System.currentTimeMillis()
-            }
-
-            fun refreshDrawerApps() {
-                scope.launch {
-                    drawerLoading = true
-                    drawerApps = inventoryRepo.loadInstalledApps()
-                    drawerLoading = false
+                fun showStatus(msg: String) {
+                    statusMessage = msg
+                    statusTriggerId = System.currentTimeMillis()
                 }
-            }
 
-            LaunchedEffect(drawerVisible) {
-                if (drawerVisible && drawerApps.isEmpty()) {
-                    refreshDrawerApps()
-                }
-            }
-
-            LaunchedEffect(settings.bindings) {
-                engine.updateBindings(settings.bindings)
-            }
-
-            LaunchedEffect(settings.swipeUpAppDrawerEnabled) {
-                if (!settings.swipeUpAppDrawerEnabled) {
-                    drawerVisible = false
-                }
-            }
-
-            LaunchedEffect(bufferedChar, settings.bufferTimeoutMs) {
-                if (bufferedChar != null) {
-                    delay(settings.bufferTimeoutMs)
-                    engine.onEvent(KeyEventInput.Timeout)
-                    bufferedChar = engine.bufferedChar
-                }
-            }
-
-            LaunchedEffect(statusTriggerId) {
-                if (statusTriggerId > 0L) {
-                    delay(2000L)
-                    statusMessage = null
-                }
-            }
-
-            BackHandler(enabled = true) {
-                if (drawerVisible) {
-                    drawerVisible = false
-                } else if (bufferedChar != null) {
-                    engine.onEvent(KeyEventInput.Backspace)
-                    bufferedChar = engine.bufferedChar
-                }
-            }
-
-            fun handleInput(input: KeyEventInput) {
-                when (val result = engine.onEvent(input)) {
-                    is KeyDispatchResult.Buffered -> {
-                        bufferedChar = result.char
+                fun refreshDrawerApps() {
+                    scope.launch {
+                        drawerLoading = true
+                        drawerApps = inventoryRepo.loadInstalledApps()
+                        drawerLoading = false
                     }
+                }
 
-                    is KeyDispatchResult.Cleared, KeyDispatchResult.NoOp -> {
+                LaunchedEffect(drawerVisible) {
+                    if (drawerVisible && drawerApps.isEmpty()) {
+                        refreshDrawerApps()
+                    }
+                }
+
+                LaunchedEffect(settings.bindings) {
+                    engine.updateBindings(settings.bindings)
+                }
+
+                LaunchedEffect(settings.swipeUpAppDrawerEnabled) {
+                    if (!settings.swipeUpAppDrawerEnabled) {
+                        drawerVisible = false
+                    }
+                }
+
+                LaunchedEffect(bufferedChar, settings.bufferTimeoutMs) {
+                    if (bufferedChar != null) {
+                        delay(settings.bufferTimeoutMs)
+                        engine.onEvent(KeyEventInput.Timeout)
                         bufferedChar = engine.bufferedChar
                     }
+                }
 
-                    is KeyDispatchResult.Unbound -> {
-                        bufferedChar = null
-                        if (settings.appearance.hapticFeedbackEnabled) {
-                            val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                HapticFeedbackConstants.REJECT
-                            } else {
-                                HapticFeedbackConstants.LONG_PRESS
-                            }
-                            view.performHapticFeedback(code)
-                        }
-                        showStatus("未绑定: ${result.attemptedCode.uppercase()}")
+                LaunchedEffect(statusTriggerId) {
+                    if (statusTriggerId > 0L) {
+                        delay(2000L)
+                        statusMessage = null
                     }
+                }
 
-                    is KeyDispatchResult.Trigger -> {
-                        bufferedChar = null
-                        when (val target = result.target) {
-                            is BindingTarget.AppTarget -> {
-                                val ok = inventoryRepo.launchApp(target)
-                                if (!ok) {
-                                    showStatus("未能打开 ${target.displayLabel()}")
+                BackHandler(enabled = true) {
+                    if (drawerVisible) {
+                        drawerVisible = false
+                    } else if (bufferedChar != null) {
+                        engine.onEvent(KeyEventInput.Backspace)
+                        bufferedChar = engine.bufferedChar
+                    }
+                }
+
+                fun handleInput(input: KeyEventInput) {
+                    when (val result = engine.onEvent(input)) {
+                        is KeyDispatchResult.Buffered -> {
+                            bufferedChar = result.char
+                        }
+
+                        is KeyDispatchResult.Cleared, KeyDispatchResult.NoOp -> {
+                            bufferedChar = engine.bufferedChar
+                        }
+
+                        is KeyDispatchResult.Unbound -> {
+                            bufferedChar = null
+                            if (settings.appearance.hapticFeedbackEnabled) {
+                                val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    HapticFeedbackConstants.REJECT
+                                } else {
+                                    HapticFeedbackConstants.LONG_PRESS
                                 }
+                                view.performHapticFeedback(code)
                             }
+                            showStatus(res.getString(R.string.home_unbound_fmt, result.attemptedCode.uppercase()))
+                        }
 
-                            is BindingTarget.SystemActionTarget -> {
-                                when (target.actionId) {
-                                    SystemActionId.CLEAR_RECENTS -> {
-                                        scope.launch {
-                                            showStatus("正在清理后台...")
-                                            when (val res = ShizukuRecentsClient.clearRecentsOnDemand(
-                                                this@HomeActivity,
-                                                settings.recentsProtectedPackages
-                                            )) {
-                                                is ClearRecentsResult.Success -> {
-                                                    if (res.removedCount > 0) {
-                                                        showStatus("已清理 ${res.removedCount} 个后台任务")
-                                                    } else {
-                                                        showStatus("后台已无可清理任务")
+                        is KeyDispatchResult.Trigger -> {
+                            bufferedChar = null
+                            when (val target = result.target) {
+                                is BindingTarget.AppTarget -> {
+                                    val ok = inventoryRepo.launchApp(target)
+                                    if (!ok) {
+                                        showStatus(res.getString(R.string.home_launch_failed_fmt, target.localizedLabel(res)))
+                                    }
+                                }
+
+                                is BindingTarget.SystemActionTarget -> {
+                                    when (target.actionId) {
+                                        SystemActionId.CLEAR_RECENTS -> {
+                                            scope.launch {
+                                                showStatus(res.getString(R.string.home_clearing_recents))
+                                                when (val resClear = ShizukuRecentsClient.clearRecentsOnDemand(
+                                                    this@HomeActivity,
+                                                    settings.recentsProtectedPackages
+                                                )) {
+                                                    is ClearRecentsResult.Success -> {
+                                                        if (resClear.removedCount > 0) {
+                                                            showStatus(
+                                                                res.getString(
+                                                                    R.string.home_cleared_recents_fmt,
+                                                                    resClear.removedCount
+                                                                )
+                                                            )
+                                                        } else {
+                                                            showStatus(res.getString(R.string.home_no_recents_to_clear))
+                                                        }
                                                     }
-                                                }
 
-                                                ClearRecentsResult.ShizukuNotRunning -> {
-                                                    showStatus("Shizuku 未运行，无法清后台")
-                                                }
+                                                    ClearRecentsResult.ShizukuNotRunning -> {
+                                                        showStatus(res.getString(R.string.home_shizuku_not_running_short))
+                                                    }
 
-                                                ClearRecentsResult.PermissionRequired -> {
-                                                    showStatus("请先在 KeyDesk 设置中授权 Shizuku")
-                                                }
+                                                    ClearRecentsResult.PermissionRequired -> {
+                                                        showStatus(res.getString(R.string.home_shizuku_perm_required))
+                                                    }
 
-                                                is ClearRecentsResult.Failed -> {
-                                                    showStatus("清理失败: ${res.reason}")
+                                                    is ClearRecentsResult.Failed -> {
+                                                        showStatus(
+                                                            res.getString(
+                                                                R.string.home_clear_failed_fmt,
+                                                                resClear.localizedReason(res)
+                                                            )
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                            }
 
-                            is BindingTarget.AppShortcutTarget -> {
-                                if (!inventoryRepo.hasShortcutHostPermission()) {
-                                    showStatus("请先将 KeyDesk 设为默认桌面以使用快捷方式")
-                                } else {
-                                    val ok = inventoryRepo.launchShortcut(target)
-                                    if (!ok) {
-                                        showStatus("未能打开 ${target.displayLabel()}")
+                                is BindingTarget.AppShortcutTarget -> {
+                                    if (!inventoryRepo.hasShortcutHostPermission()) {
+                                        showStatus(res.getString(R.string.home_shortcut_need_default))
+                                    } else {
+                                        val ok = inventoryRepo.launchShortcut(target)
+                                        if (!ok) {
+                                            showStatus(res.getString(R.string.home_launch_failed_fmt, target.localizedLabel(res)))
+                                        }
                                     }
                                 }
-                            }
 
-                            is BindingTarget.UriLinkTarget -> {
-                                val ok = inventoryRepo.launchUriLink(target)
-                                if (!ok) {
-                                    showStatus("未能打开链接：${target.displayLabel()}")
+                                is BindingTarget.UriLinkTarget -> {
+                                    val ok = inventoryRepo.launchUriLink(target)
+                                    if (!ok) {
+                                        showStatus(res.getString(R.string.home_uri_open_failed_fmt, target.localizedLabel(res)))
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
             val keyboardAlignment = BiasAlignment(
                 horizontalBias = (settings.appearance.offsetXFraction * 2f).coerceIn(-1f, 1f),
@@ -406,7 +423,7 @@ class HomeActivity : ComponentActivity() {
                         drawerVisible = false
                         val ok = inventoryRepo.launchApp(appItem.toAppTarget())
                         if (!ok) {
-                            showStatus("未能打开 ${appItem.displayLabel}")
+                            showStatus(res.getString(R.string.home_launch_failed_fmt, appItem.localizedDisplayLabel(res)))
                         }
                     },
                     onOpenSettings = {
@@ -416,6 +433,7 @@ class HomeActivity : ComponentActivity() {
                     },
                     onDismiss = { drawerVisible = false }
                 )
+            }
             }
         }
     }

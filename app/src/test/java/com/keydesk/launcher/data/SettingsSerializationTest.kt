@@ -86,6 +86,7 @@ class SettingsSerializationTest {
             lastEnabledBootCount = 42,
             swipeUpAppDrawerEnabled = true,
             appThemeMode = AppThemeMode.DARK,
+            appLanguage = AppLanguage.JA,
             desktopText = DesktopTextConfig(
                 enabled = true,
                 text = "清风徐来",
@@ -140,6 +141,7 @@ class SettingsSerializationTest {
         assertEquals(KeyFontId.GREAT_VIBES, decoded.appearance.keyFontId)
         assertEquals(1.15f, decoded.appearance.keyFontScale, 0.001f)
         assertEquals(AppThemeMode.DARK, decoded.appThemeMode)
+        assertEquals(AppLanguage.JA, decoded.appLanguage)
         assertTrue(decoded.desktopText.enabled)
         assertEquals(TextOrientation.VERTICAL_RTL, decoded.desktopText.orientation)
         assertEquals(1.4f, decoded.desktopText.boldStrength, 0.001f)
@@ -173,6 +175,7 @@ class SettingsSerializationTest {
         assertEquals(KeyFontId.SYSTEM_SANS, decoded.appearance.keyFontId)
         assertEquals(1.0f, decoded.appearance.keyFontScale, 0.001f)
         assertEquals(AppThemeMode.SYSTEM, decoded.appThemeMode)
+        assertEquals(AppLanguage.SYSTEM, decoded.appLanguage)
         assertEquals(false, decoded.desktopText.enabled)
         assertEquals(0f, decoded.desktopText.boldStrength, 0.001f)
         assertEquals("", decoded.customFontFileName)

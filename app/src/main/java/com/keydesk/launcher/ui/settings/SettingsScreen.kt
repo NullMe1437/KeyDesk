@@ -61,6 +61,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,6 +78,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.keydesk.launcher.R
+import com.keydesk.launcher.data.AppLanguage
 import com.keydesk.launcher.data.AppThemeMode
 import com.keydesk.launcher.data.AudioVisualizerConfig
 import com.keydesk.launcher.data.BindingTarget
@@ -91,20 +94,24 @@ import com.keydesk.launcher.data.SystemActionId
 import com.keydesk.launcher.data.TextOrientation
 import com.keydesk.launcher.data.TriggerType
 import com.keydesk.launcher.data.VisualizerStyle
-import com.keydesk.launcher.data.displayLabel
-import com.keydesk.launcher.data.displayTitle
 import com.keydesk.launcher.domain.KeyBindingValidator
 import com.keydesk.launcher.domain.UriLinkValidator
 import com.keydesk.launcher.domain.UriValidationResult
 import com.keydesk.launcher.shizuku.ShizukuAvailability
+import com.keydesk.launcher.ui.i18n.LocalLocalizedResources
+import com.keydesk.launcher.ui.i18n.localizedDisplayLabel
+import com.keydesk.launcher.ui.i18n.localizedLabel
+import com.keydesk.launcher.ui.i18n.localizedReason
+import com.keydesk.launcher.ui.i18n.localizedTitle
+import com.keydesk.launcher.ui.i18n.str
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class SettingsTab(val title: String) {
-    CONTROL("总控"),
-    BINDINGS("键位表"),
-    APPEARANCE("外观"),
-    ALL_APPS("全部应用")
+private enum class SettingsTab(@StringRes val titleRes: Int) {
+    CONTROL(R.string.tab_control),
+    BINDINGS(R.string.tab_bindings),
+    APPEARANCE(R.string.tab_appearance),
+    ALL_APPS(R.string.tab_all_apps)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,9 +165,9 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("KeyDesk", fontWeight = FontWeight.SemiBold)
+                        Text(str(R.string.app_name), fontWeight = FontWeight.SemiBold)
                         Text(
-                            text = if (isDefaultHome) "当前已是默认桌面" else "极简键盘桌面",
+                            text = if (isDefaultHome) str(R.string.subtitle_default_home) else str(R.string.subtitle_minimal_launcher),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -168,7 +175,7 @@ fun SettingsScreen(
                 },
                 actions = {
                     IconButton(onClick = onRefreshApps) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "刷新应用列表")
+                        Icon(Icons.Filled.Refresh, contentDescription = str(R.string.cd_refresh_apps))
                     }
                 }
             )
@@ -183,11 +190,12 @@ fun SettingsScreen(
                         SettingsTab.APPEARANCE -> Icons.Filled.Settings
                         SettingsTab.ALL_APPS -> Icons.AutoMirrored.Filled.List
                     }
+                    val tabTitle = str(tab.titleRes)
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        icon = { Icon(icon, contentDescription = tab.title) },
-                        label = { Text(tab.title) }
+                        icon = { Icon(icon, contentDescription = tabTitle) },
+                        label = { Text(tabTitle) }
                     )
                 }
             }
@@ -283,9 +291,9 @@ private fun ControlTab(
             )
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("快速上手", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.quickstart_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "1. 先在「键位表」绑定常用应用（如微信 v1/v2、清后台 ht）\n2. 在「外观」实时预览并调整透明度与键盘位置\n3. 打开下方「桌面模式总开关」并设为默认桌面即可使用",
+                    text = str(R.string.quickstart_body),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -297,22 +305,59 @@ private fun ControlTab(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("界面主题（黑夜模式）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.theme_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 FlowRowCompact {
                     FilterChip(
                         selected = settings.appThemeMode == AppThemeMode.SYSTEM,
                         onClick = { onUpdateSettings { it.copy(appThemeMode = AppThemeMode.SYSTEM) } },
-                        label = { Text("跟随系统") }
+                        label = { Text(str(R.string.theme_system)) }
                     )
                     FilterChip(
                         selected = settings.appThemeMode == AppThemeMode.LIGHT,
                         onClick = { onUpdateSettings { it.copy(appThemeMode = AppThemeMode.LIGHT) } },
-                        label = { Text("浅色模式") }
+                        label = { Text(str(R.string.theme_light)) }
                     )
                     FilterChip(
                         selected = settings.appThemeMode == AppThemeMode.DARK,
                         onClick = { onUpdateSettings { it.copy(appThemeMode = AppThemeMode.DARK) } },
-                        label = { Text("深色模式") }
+                        label = { Text(str(R.string.theme_dark)) }
+                    )
+                }
+            }
+        }
+
+        // Interface Language Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(str(R.string.lang_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                FlowRowCompact {
+                    FilterChip(
+                        selected = settings.appLanguage == AppLanguage.SYSTEM,
+                        onClick = { onUpdateSettings { it.copy(appLanguage = AppLanguage.SYSTEM) } },
+                        label = { Text(str(R.string.lang_system)) }
+                    )
+                    FilterChip(
+                        selected = settings.appLanguage == AppLanguage.ZH_HANS,
+                        onClick = { onUpdateSettings { it.copy(appLanguage = AppLanguage.ZH_HANS) } },
+                        label = { Text("简体中文") }
+                    )
+                    FilterChip(
+                        selected = settings.appLanguage == AppLanguage.ZH_HANT,
+                        onClick = { onUpdateSettings { it.copy(appLanguage = AppLanguage.ZH_HANT) } },
+                        label = { Text("繁體中文") }
+                    )
+                    FilterChip(
+                        selected = settings.appLanguage == AppLanguage.EN,
+                        onClick = { onUpdateSettings { it.copy(appLanguage = AppLanguage.EN) } },
+                        label = { Text("English") }
+                    )
+                    FilterChip(
+                        selected = settings.appLanguage == AppLanguage.JA,
+                        onClick = { onUpdateSettings { it.copy(appLanguage = AppLanguage.JA) } },
+                        label = { Text("日本語") }
                     )
                 }
             }
@@ -330,9 +375,9 @@ private fun ControlTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("桌面模式总开关", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(str(R.string.desktop_switch_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            text = "关闭后会立即停用 KeyDesk 桌面入口并切回原桌面",
+                            text = str(R.string.desktop_switch_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -346,15 +391,15 @@ private fun ControlTab(
                 HorizontalDivider()
 
                 val statusText = when {
-                    isDefaultHome -> "状态：已设为系统默认主屏幕"
-                    desktopEnabled -> "状态：已启用桌面入口，请在系统设置中设为主屏幕"
-                    else -> "状态：未启用桌面模式（当前使用系统原桌面）"
+                    isDefaultHome -> str(R.string.desktop_status_default)
+                    desktopEnabled -> str(R.string.desktop_status_enabled)
+                    else -> str(R.string.desktop_status_disabled)
                 }
                 Text(statusText, style = MaterialTheme.typography.bodySmall)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onOpenDefaultHomeSettings) {
-                        Text(if (isDefaultHome) "切换默认桌面" else "设为默认桌面")
+                        Text(if (isDefaultHome) str(R.string.btn_switch_default_home) else str(R.string.btn_set_default_home))
                     }
                 }
             }
@@ -373,9 +418,9 @@ private fun ControlTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("桌面空白处上滑打开应用抽屉", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.drawer_toggle_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = "仅在键盘以外的空白壁纸区域上滑触发，自动避开底部全面屏手势区；抽屉内自带搜索框",
+                        text = str(R.string.drawer_toggle_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -395,7 +440,7 @@ private fun ControlTab(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("防卡死与恢复机制", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.safety_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -403,9 +448,9 @@ private fun ControlTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("重启手机后自动恢复原桌面", style = MaterialTheme.typography.bodyMedium)
+                        Text(str(R.string.reboot_restore_title), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            text = "检测到手机重启后自动停用桌面模式，防止意外卡死",
+                            text = str(R.string.reboot_restore_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -423,8 +468,8 @@ private fun ControlTab(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("紧急退出（长按退格键）时长", style = MaterialTheme.typography.bodyMedium)
-                        Text("${settings.escapeHoldSeconds} 秒", fontWeight = FontWeight.SemiBold)
+                        Text(str(R.string.escape_duration_title), style = MaterialTheme.typography.bodyMedium)
+                        Text(str(R.string.seconds_fmt, settings.escapeHoldSeconds), fontWeight = FontWeight.SemiBold)
                     }
                     Slider(
                         value = settings.escapeHoldSeconds.toFloat(),
@@ -437,7 +482,7 @@ private fun ControlTab(
                 }
 
                 Text(
-                    text = "提示：长按回车键 0.6 秒可随时打开本设置页。",
+                    text = str(R.string.safety_enter_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -450,26 +495,26 @@ private fun ControlTab(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Shizuku 按需清后台", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.shizuku_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 val shizukuDesc = when (shizukuStatus) {
-                    ShizukuAvailability.NOT_INSTALLED -> "状态：未检测到 Shizuku（仅影响“一键清后台”动作，不影响桌面和开应用）"
-                    ShizukuAvailability.NOT_RUNNING -> "状态：未收到 Shizuku 连接（若 Shizuku 已激活，请先彻底关闭并重开 KeyDesk，或在开发者选项中开启「禁止权限监控」）"
-                    ShizukuAvailability.PERMISSION_REQUIRED -> "状态：Shizuku 已运行，尚未向 KeyDesk 授权"
-                    ShizukuAvailability.READY -> "状态：已就绪（按需执行，平时 0 常驻后台）"
+                    ShizukuAvailability.NOT_INSTALLED -> str(R.string.shizuku_not_installed)
+                    ShizukuAvailability.NOT_RUNNING -> str(R.string.shizuku_not_running)
+                    ShizukuAvailability.PERMISSION_REQUIRED -> str(R.string.shizuku_perm_required)
+                    ShizukuAvailability.READY -> str(R.string.shizuku_ready)
                 }
                 Text(shizukuDesc, style = MaterialTheme.typography.bodySmall)
 
                 FlowRowCompact {
                     if (shizukuStatus == ShizukuAvailability.PERMISSION_REQUIRED) {
                         Button(onClick = onRequestShizukuPermission) {
-                            Text("授权 Shizuku")
+                            Text(str(R.string.btn_grant_shizuku))
                         }
                     }
                     OutlinedButton(onClick = onTestClearRecents) {
-                        Text("立即测试清后台")
+                        Text(str(R.string.btn_test_clear_recents))
                     }
                     OutlinedButton(onClick = { showWhitelistDialog = true }) {
-                        Text("保护白名单 (${settings.recentsProtectedPackages.size})")
+                        Text(str(R.string.btn_whitelist_fmt, settings.recentsProtectedPackages.size))
                     }
                 }
             }
@@ -481,26 +526,26 @@ private fun ControlTab(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("键位与外观备份", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.backup_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "当前已保存 ${settings.bindings.size} 条快捷键绑定；支持文件备份（无需存储权限）与剪贴板快速迁移",
+                    text = str(R.string.backup_card_desc_fmt, settings.bindings.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FlowRowCompact {
                     OutlinedButton(onClick = onExportConfigFile) {
-                        Text("导出文件 (.json)")
+                        Text(str(R.string.btn_export_file))
                     }
                     OutlinedButton(onClick = onImportConfigFile) {
-                        Text("导入文件 (.json)")
+                        Text(str(R.string.btn_import_file))
                     }
                 }
                 FlowRowCompact {
                     OutlinedButton(onClick = onExportConfigClipboard) {
-                        Text("复制到剪贴板")
+                        Text(str(R.string.btn_export_clipboard))
                     }
                     OutlinedButton(onClick = onImportConfigClipboard) {
-                        Text("从剪贴板导入")
+                        Text(str(R.string.btn_import_clipboard))
                     }
                 }
             }
@@ -539,6 +584,7 @@ private fun RecentsWhitelistDialog(
     onSave: (List<String>) -> Unit
 ) {
     var selected by remember { mutableStateOf(protectedPackages.toSet()) }
+    val res = LocalLocalizedResources.current
     var search by remember { mutableStateOf("") }
 
     val uniqueApps = remember(installedApps) {
@@ -553,18 +599,18 @@ private fun RecentsWhitelistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("清后台保护白名单") },
+        title = { Text(str(R.string.whitelist_dialog_title)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "KeyDesk、Shizuku、HomeSnap 与系统桌面始终受保护；勾选的应用也会在清后台时跳过。",
+                    text = str(R.string.whitelist_dialog_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
-                    placeholder = { Text("搜索应用") },
+                    placeholder = { Text(str(R.string.whitelist_search_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -595,12 +641,12 @@ private fun RecentsWhitelistDialog(
         },
         confirmButton = {
             Button(onClick = { onSave(selected.toList().sorted()) }) {
-                Text("保存")
+                Text(str(R.string.common_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(str(R.string.common_cancel))
             }
         }
     )
@@ -619,6 +665,7 @@ private fun BindingsTab(
     onUpsertBinding: (KeyBinding) -> Unit,
     onRemoveBinding: (String) -> Unit
 ) {
+    val res = LocalLocalizedResources.current
     var search by remember { mutableStateOf("") }
     var onlyBound by remember { mutableStateOf(false) }
     var editingTarget by remember { mutableStateOf<BindingTarget?>(null) }
@@ -686,11 +733,11 @@ private fun BindingsTab(
                 trailingIcon = {
                     if (search.isNotEmpty()) {
                         IconButton(onClick = { search = "" }) {
-                            Icon(Icons.Filled.Clear, contentDescription = "清空")
+                            Icon(Icons.Filled.Clear, contentDescription = str(R.string.common_clear))
                         }
                     }
                 },
-                placeholder = { Text("搜索应用名、包名或快捷方式（如 微信 / 扫一扫）") },
+                placeholder = { Text(str(R.string.bindings_search_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -699,12 +746,12 @@ private fun BindingsTab(
                 FilterChip(
                     selected = !onlyBound,
                     onClick = { onlyBound = false },
-                    label = { Text("全部 (${installedApps.size})") }
+                    label = { Text(str(R.string.bindings_filter_all_fmt, installedApps.size)) }
                 )
                 FilterChip(
                     selected = onlyBound,
                     onClick = { onlyBound = true },
-                    label = { Text("已绑定 (${settings.bindings.size})") }
+                    label = { Text(str(R.string.bindings_filter_bound_fmt, settings.bindings.size)) }
                 )
             }
         }
@@ -735,12 +782,12 @@ private fun BindingsTab(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "将 KeyDesk 设为默认桌面后，即可展开绑定微信/支付宝/TIM 等应用的「扫一扫 / 付款码」长按快捷方式。",
+                                    text = str(R.string.shortcut_perm_banner),
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.weight(1f)
                                 )
                                 TextButton(onClick = onOpenDefaultHomeSettings) {
-                                    Text("去设置")
+                                    Text(str(R.string.common_go_settings))
                                 }
                             }
                         }
@@ -766,17 +813,17 @@ private fun BindingsTab(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = SystemActionId.CLEAR_RECENTS.displayTitle(),
+                                            text = str(R.string.action_clear_recents),
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
-                                            text = "内置系统动作 · 推荐绑定 ht",
+                                            text = str(R.string.clear_recents_hint),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     Text(
-                                        text = "点击设置",
+                                        text = str(R.string.tap_to_configure),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -807,9 +854,9 @@ private fun BindingsTab(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("网页 / 协议链接（实验性）", fontWeight = FontWeight.SemiBold)
+                                        Text(str(R.string.uri_card_title), fontWeight = FontWeight.SemiBold)
                                         Text(
-                                            text = "绑定常用网址（https://...）或应用协议（如支付宝扫一扫）；支持即时测试",
+                                            text = str(R.string.uri_card_desc),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -824,7 +871,7 @@ private fun BindingsTab(
                                     ) {
                                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("新增", fontSize = 12.sp)
+                                        Text(str(R.string.common_add), fontSize = 12.sp)
                                     }
                                 }
 
@@ -863,7 +910,7 @@ private fun BindingsTab(
                                             IconButton(onClick = { onTestUriLink(target) }) {
                                                 Icon(
                                                     imageVector = Icons.Filled.PlayArrow,
-                                                    contentDescription = "测试打开",
+                                                    contentDescription = str(R.string.cd_test_uri),
                                                     tint = MaterialTheme.colorScheme.primary
                                                 )
                                             }
@@ -880,6 +927,7 @@ private fun BindingsTab(
                     key = { "${it.packageName}|${it.className}|${it.userSerialNumber}" }
                 ) { appItem ->
                     val appKey = "${appItem.packageName}|${appItem.className}|${appItem.userSerialNumber}"
+                    val displayName = appItem.localizedDisplayLabel(res)
                     val appBindings = settings.bindings.filter { b ->
                         val t = b.target
                         t is BindingTarget.AppTarget && appItem.matchesTarget(t)
@@ -908,12 +956,12 @@ private fun BindingsTab(
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                AppIconThumbnail(drawable = appItem.icon, label = appItem.displayLabel)
+                                AppIconThumbnail(drawable = appItem.icon, label = displayName)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text(
-                                            text = appItem.displayLabel,
+                                            text = displayName,
                                             fontWeight = FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
@@ -927,7 +975,7 @@ private fun BindingsTab(
                                                     .padding(horizontal = 5.dp, vertical = 1.dp)
                                             ) {
                                                 Text(
-                                                    text = "分身",
+                                                    text = str(R.string.clone_badge),
                                                     fontSize = 10.sp,
                                                     color = MaterialTheme.colorScheme.onTertiaryContainer
                                                 )
@@ -967,17 +1015,17 @@ private fun BindingsTab(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     val boundCountText = if (shortcutBindings.isNotEmpty()) {
-                                        " · 已绑 ${shortcutBindings.size}"
+                                        str(R.string.shortcuts_bound_suffix_fmt, shortcutBindings.size)
                                     } else {
                                         ""
                                     }
                                     Text(
-                                        text = "长按快捷方式 (${appItem.shortcuts.size})$boundCountText",
+                                        text = str(R.string.shortcuts_toggle_fmt, appItem.shortcuts.size, boundCountText),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = if (isExpanded) "收起 ▴" else "展开 ▾",
+                                        text = if (isExpanded) str(R.string.shortcuts_collapse) else str(R.string.shortcuts_expand),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -996,7 +1044,7 @@ private fun BindingsTab(
                                                 val t = b.target as? BindingTarget.AppShortcutTarget
                                                 t?.shortcutId == shortcut.shortcutId
                                             }
-                                            val target = shortcut.toShortcutTarget(appItem.displayLabel)
+                                            val target = shortcut.toShortcutTarget(appItem.rawLabel)
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -1032,7 +1080,7 @@ private fun BindingsTab(
                                                 IconButton(onClick = { onLaunchShortcut(target) }) {
                                                     Icon(
                                                         imageVector = Icons.Filled.PlayArrow,
-                                                        contentDescription = "测试快捷方式",
+                                                        contentDescription = str(R.string.cd_test_shortcut),
                                                         tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(20.dp)
                                                     )
@@ -1133,6 +1181,7 @@ private fun BindKeyDialog(
     onSave: (KeyBinding) -> Unit,
     onDelete: (String) -> Unit
 ) {
+    val res = LocalLocalizedResources.current
     val existingForTarget = allBindings.filter { it.target == target }
     var rawCode by remember { mutableStateOf("") }
     var customShortLabel by remember { mutableStateOf("") }
@@ -1145,11 +1194,11 @@ private fun BindKeyDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("设置快捷键 · ${target.displayLabel()}") },
+        title = { Text(str(R.string.bind_dialog_title_fmt, target.localizedLabel(res))) },
         text = {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (existingForTarget.isNotEmpty()) {
-                    Text("已绑定快捷键（点击垃圾桶移除）：", style = MaterialTheme.typography.labelMedium)
+                    Text(str(R.string.bind_dialog_existing), style = MaterialTheme.typography.labelMedium)
                     existingForTarget.forEach { b ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1158,11 +1207,13 @@ private fun BindKeyDialog(
                         ) {
                             val desc = buildString {
                                 append(KeyBindingValidator.formatDisplayBadge(b.keyCode))
-                                if (b.customShortLabel.isNotBlank()) append(" · 标签「${b.customShortLabel}」")
+                                if (b.customShortLabel.isNotBlank()) {
+                                    append(res.getString(R.string.bind_dialog_label_tag_fmt, b.customShortLabel))
+                                }
                             }
                             Text(desc, fontWeight = FontWeight.Medium)
                             IconButton(onClick = { onDelete(b.keyCode) }) {
-                                Icon(Icons.Filled.Delete, contentDescription = "移除")
+                                Icon(Icons.Filled.Delete, contentDescription = str(R.string.common_remove))
                             }
                         }
                     }
@@ -1174,8 +1225,8 @@ private fun BindKeyDialog(
                     onValueChange = { input ->
                         if (input.length <= 3) rawCode = input
                     },
-                    label = { Text("输入快捷键") },
-                    placeholder = { Text("单键(w)、双键(v1/v2/ht) 或 f1~f10") },
+                    label = { Text(str(R.string.bind_dialog_input_label)) },
+                    placeholder = { Text(str(R.string.bind_dialog_input_placeholder)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1184,21 +1235,21 @@ private fun BindKeyDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SuggestionChip(
                             onClick = { rawCode = "ht" },
-                            label = { Text("快捷填入 ht") }
+                            label = { Text(str(R.string.bind_dialog_suggest_ht)) }
                         )
                     }
                 }
 
                 if (triggerType != null) {
                     val modeHint = when (triggerType) {
-                        TriggerType.SINGLE_ENTER -> "识别为：单键 + 回车触发"
-                        TriggerType.DOUBLE_INSTANT -> "识别为：双键直接触发（无需回车）"
-                        TriggerType.FUNCTION_KEY -> "识别为：F 功能单键直达"
+                        TriggerType.SINGLE_ENTER -> str(R.string.trigger_hint_single)
+                        TriggerType.DOUBLE_INSTANT -> str(R.string.trigger_hint_double)
+                        TriggerType.FUNCTION_KEY -> str(R.string.trigger_hint_fn)
                     }
                     Text(modeHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 } else if (rawCode.isNotBlank()) {
                     Text(
-                        text = "请输入 1~2 位字母/数字（a-z, 0-9），或 f1~f10",
+                        text = str(R.string.bind_dialog_key_invalid),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -1208,8 +1259,8 @@ private fun BindKeyDialog(
                     OutlinedTextField(
                         value = customShortLabel,
                         onValueChange = { if (it.length <= 4) customShortLabel = it },
-                        label = { Text("可选：自定义短标签（1~2字）") },
-                        placeholder = { Text("如：微1、相机；留空显示 ${normalized?.uppercase()}") },
+                        label = { Text(str(R.string.fn_custom_label_title)) },
+                        placeholder = { Text(str(R.string.fn_custom_label_placeholder_fmt, normalized?.uppercase().orEmpty())) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1217,7 +1268,11 @@ private fun BindKeyDialog(
 
                 if (conflict != null) {
                     Text(
-                        text = "注意：${conflict.keyCode.uppercase()} 当前已绑定「${conflict.target.displayLabel()}」，保存后将覆盖原绑定。",
+                        text = str(
+                            R.string.bind_dialog_conflict_fmt,
+                            conflict.keyCode.uppercase(),
+                            conflict.target.localizedLabel(res)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -1245,12 +1300,12 @@ private fun BindKeyDialog(
             ) {
                 Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("保存绑定")
+                Text(str(R.string.btn_save_binding))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("关闭")
+                Text(str(R.string.common_close))
             }
         }
     )
@@ -1266,6 +1321,7 @@ private fun AddUriLinkBindingDialog(
     onSave: (oldKeyCode: String?, newBinding: KeyBinding) -> Unit,
     onDelete: (String) -> Unit
 ) {
+    val res = LocalLocalizedResources.current
     val initialTarget = initialBinding?.target as? BindingTarget.UriLinkTarget
     var title by remember(initialBinding) { mutableStateOf(initialTarget?.title.orEmpty()) }
     var rawUri by remember(initialBinding) { mutableStateOf(initialTarget?.uri.orEmpty()) }
@@ -1281,10 +1337,17 @@ private fun AddUriLinkBindingDialog(
                 !(initialBinding != null && it.keyCode.equals(initialBinding.keyCode, ignoreCase = true))
         }
     }
+    val presetLocalizedTitles = remember(res) {
+        UriLinkValidator.presets.map { it.id.localizedTitle(res) }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initialBinding == null) "新增网页 / 协议链接" else "编辑网页 / 协议链接") },
+        title = {
+            Text(
+                if (initialBinding == null) str(R.string.uri_dialog_title_add) else str(R.string.uri_dialog_title_edit)
+            )
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -1293,20 +1356,21 @@ private fun AddUriLinkBindingDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "常用模板（点击填入）：",
+                    text = str(R.string.uri_dialog_templates),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     UriLinkValidator.presets.forEach { preset ->
+                        val presetTitle = preset.id.localizedTitle(res)
                         SuggestionChip(
                             onClick = {
-                                if (title.isBlank() || UriLinkValidator.presets.any { it.title == title }) {
-                                    title = preset.title
+                                if (title.isBlank() || title in presetLocalizedTitles) {
+                                    title = presetTitle
                                 }
                                 rawUri = preset.uri
                             },
-                            label = { Text(preset.title, fontSize = 11.sp) }
+                            label = { Text(presetTitle, fontSize = 11.sp) }
                         )
                     }
                 }
@@ -1314,8 +1378,8 @@ private fun AddUriLinkBindingDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { if (it.length <= 24) title = it },
-                    label = { Text("名称") },
-                    placeholder = { Text("例如：支付宝扫一扫 / B站") },
+                    label = { Text(str(R.string.uri_dialog_name_label)) },
+                    placeholder = { Text(str(R.string.uri_dialog_name_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1323,8 +1387,8 @@ private fun AddUriLinkBindingDialog(
                 OutlinedTextField(
                     value = rawUri,
                     onValueChange = { if (it.length <= 1024) rawUri = it },
-                    label = { Text("链接或协议") },
-                    placeholder = { Text("https://... 或 alipayqr://...") },
+                    label = { Text(str(R.string.uri_dialog_url_label)) },
+                    placeholder = { Text(str(R.string.uri_dialog_url_hint)) },
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1344,14 +1408,14 @@ private fun AddUriLinkBindingDialog(
                         ) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("测试打开 (${uriValidation.scheme})")
+                            Text(str(R.string.uri_dialog_test_fmt, uriValidation.scheme))
                         }
                     }
 
                     is UriValidationResult.Invalid -> {
                         if (rawUri.isNotBlank()) {
                             Text(
-                                text = uriValidation.reason,
+                                text = uriValidation.localizedReason(res),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -1362,22 +1426,22 @@ private fun AddUriLinkBindingDialog(
                 OutlinedTextField(
                     value = rawCode,
                     onValueChange = { input -> if (input.length <= 3) rawCode = input },
-                    label = { Text("快捷键") },
-                    placeholder = { Text("例如 s0、b1 或 f1~f10") },
+                    label = { Text(str(R.string.bind_dialog_input_label)) },
+                    placeholder = { Text(str(R.string.uri_dialog_key_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 if (triggerType != null) {
                     val modeHint = when (triggerType) {
-                        TriggerType.SINGLE_ENTER -> "识别为：单键 + 回车触发"
-                        TriggerType.DOUBLE_INSTANT -> "识别为：双键直接触发（无需回车）"
-                        TriggerType.FUNCTION_KEY -> "识别为：F 功能单键直达"
+                        TriggerType.SINGLE_ENTER -> str(R.string.trigger_hint_single)
+                        TriggerType.DOUBLE_INSTANT -> str(R.string.trigger_hint_double)
+                        TriggerType.FUNCTION_KEY -> str(R.string.trigger_hint_fn)
                     }
                     Text(modeHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 } else if (rawCode.isNotBlank()) {
                     Text(
-                        text = "请输入 1~2 位字母/数字（a-z, 0-9），或 f1~f10",
+                        text = str(R.string.bind_dialog_key_invalid),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -1387,8 +1451,8 @@ private fun AddUriLinkBindingDialog(
                     OutlinedTextField(
                         value = customShortLabel,
                         onValueChange = { if (it.length <= 4) customShortLabel = it },
-                        label = { Text("可选：自定义短标签（1~2字）") },
-                        placeholder = { Text("如：扫码；留空显示 ${normalizedKey?.uppercase()}") },
+                        label = { Text(str(R.string.fn_custom_label_title)) },
+                        placeholder = { Text(str(R.string.uri_dialog_fn_placeholder_fmt, normalizedKey?.uppercase().orEmpty())) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1396,14 +1460,18 @@ private fun AddUriLinkBindingDialog(
 
                 if (conflict != null) {
                     Text(
-                        text = "注意：${conflict.keyCode.uppercase()} 当前已绑定「${conflict.target.displayLabel()}」，保存后将覆盖原绑定。",
+                        text = str(
+                            R.string.bind_dialog_conflict_fmt,
+                            conflict.keyCode.uppercase(),
+                            conflict.target.localizedLabel(res)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
                 }
 
                 Text(
-                    text = "实验性提示：自定义协议依赖目标应用是否开放入口及系统路由支持，并非所有分身或冷门协议都能直达。",
+                    text = str(R.string.uri_dialog_disclaimer),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1435,18 +1503,18 @@ private fun AddUriLinkBindingDialog(
             ) {
                 Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("保存绑定")
+                Text(str(R.string.btn_save_binding))
             }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (initialBinding != null) {
                     TextButton(onClick = { onDelete(initialBinding.keyCode) }) {
-                        Text("删除", color = MaterialTheme.colorScheme.error)
+                        Text(str(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("取消")
+                    Text(str(R.string.common_cancel))
                 }
             }
         }
@@ -1478,7 +1546,7 @@ private fun AppearanceTab(
             onClick = onOpenLivePreview,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("在真实动态壁纸上实时预览与拖拽调节")
+            Text(str(R.string.btn_open_live_preview))
         }
 
         Card(
@@ -1486,44 +1554,74 @@ private fun AppearanceTab(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("键盘材质与边框风格", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.card_kb_material_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = appearance.stylePreset == KeyboardStylePreset.SMOKED_BORDER,
                         onClick = { onApplyPreset(KeyboardStylePreset.SMOKED_BORDER) },
-                        label = { Text("烟熏微框（推荐）") }
+                        label = { Text(str(R.string.preset_smoked_rec)) }
                     )
                     FilterChip(
                         selected = appearance.stylePreset == KeyboardStylePreset.FRAMELESS_SHADOW,
                         onClick = { onApplyPreset(KeyboardStylePreset.FRAMELESS_SHADOW) },
-                        label = { Text("无框微影") }
+                        label = { Text(str(R.string.preset_frameless)) }
                     )
                     FilterChip(
                         selected = appearance.stylePreset == KeyboardStylePreset.WIREFRAME,
                         onClick = { onApplyPreset(KeyboardStylePreset.WIREFRAME) },
-                        label = { Text("极细线框") }
+                        label = { Text(str(R.string.preset_wireframe)) }
                     )
                 }
 
-                SettingSlider("按键底色透明度", appearance.keyBgAlpha, 0f..0.65f, "${(appearance.keyBgAlpha * 100).roundToInt()}%") { v ->
+                SettingSlider(
+                    str(R.string.slider_key_bg_alpha),
+                    appearance.keyBgAlpha,
+                    0f..0.65f,
+                    str(R.string.pct_fmt, (appearance.keyBgAlpha * 100).roundToInt())
+                ) { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(keyBgAlpha = v)) }
                 }
-                SettingSlider("边框透明度", appearance.keyBorderAlpha, 0f..0.75f, "${(appearance.keyBorderAlpha * 100).roundToInt()}%") { v ->
+                SettingSlider(
+                    str(R.string.slider_border_alpha),
+                    appearance.keyBorderAlpha,
+                    0f..0.75f,
+                    str(R.string.pct_fmt, (appearance.keyBorderAlpha * 100).roundToInt())
+                ) { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(keyBorderAlpha = v)) }
                 }
-                SettingSlider("字符透明度", appearance.keyTextAlpha, 0.15f..1f, "${(appearance.keyTextAlpha * 100).roundToInt()}%") { v ->
+                SettingSlider(
+                    str(R.string.slider_char_alpha),
+                    appearance.keyTextAlpha,
+                    0.15f..1f,
+                    str(R.string.pct_fmt, (appearance.keyTextAlpha * 100).roundToInt())
+                ) { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(keyTextAlpha = v)) }
                 }
-                SettingSlider("字符大小缩放", appearance.keyFontScale, 0.70f..1.40f, "${(appearance.keyFontScale * 100).roundToInt()}%") { v ->
+                SettingSlider(
+                    str(R.string.slider_char_scale),
+                    appearance.keyFontScale,
+                    0.70f..1.40f,
+                    str(R.string.pct_fmt, (appearance.keyFontScale * 100).roundToInt())
+                ) { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(keyFontScale = v)) }
                 }
-                SettingSlider("键盘宽度", appearance.widthFraction, 0.60f..1f, "${(appearance.widthFraction * 100).roundToInt()}%") { v ->
+                SettingSlider(
+                    str(R.string.slider_kb_width),
+                    appearance.widthFraction,
+                    0.60f..1f,
+                    str(R.string.pct_fmt, (appearance.widthFraction * 100).roundToInt())
+                ) { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(widthFraction = v)) }
                 }
-                SettingSlider("按键高度", appearance.keyHeightDp, 32f..64f, "${appearance.keyHeightDp.roundToInt()} dp") { v ->
+                SettingSlider(
+                    str(R.string.slider_key_height),
+                    appearance.keyHeightDp,
+                    32f..64f,
+                    str(R.string.dp_fmt, appearance.keyHeightDp.roundToInt())
+                ) { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(keyHeightDp = v)) }
                 }
-                Text("键盘字体（含开源花体）", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Text(str(R.string.label_kb_fonts), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 FontFamilyPicker(
                     selected = appearance.keyFontId,
                     onSelect = { fontId ->
@@ -1534,11 +1632,11 @@ private fun AppearanceTab(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onImportCustomFont) {
-                        Text("导入本地字体 (.ttf / .otf)")
+                        Text(str(R.string.btn_import_custom_font))
                     }
                     if (settings.customFontFileName.isNotBlank()) {
                         TextButton(onClick = onClearCustomFont) {
-                            Text("清除「${settings.customFontFileName}」")
+                            Text(str(R.string.btn_clear_custom_font_fmt, settings.customFontFileName))
                         }
                     }
                 }
@@ -1550,13 +1648,13 @@ private fun AppearanceTab(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("F1–Fn 单键快捷栏", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.card_fn_bar_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("启用 F1–Fn 快捷行/列")
+                    Text(str(R.string.switch_fn_bar_enable))
                     Switch(
                         checked = appearance.showFunctionBar,
                         onCheckedChange = { checked ->
@@ -1571,46 +1669,46 @@ private fun AppearanceTab(
                             onClick = {
                                 onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.TOP)) }
                             },
-                            label = { Text("顶部") }
+                            label = { Text(str(R.string.pos_top)) }
                         )
                         FilterChip(
                             selected = appearance.functionBarPosition == FunctionBarPosition.BOTTOM,
                             onClick = {
                                 onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.BOTTOM)) }
                             },
-                            label = { Text("底部") }
+                            label = { Text(str(R.string.pos_bottom)) }
                         )
                         FilterChip(
                             selected = appearance.functionBarPosition == FunctionBarPosition.LEFT,
                             onClick = {
                                 onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.LEFT)) }
                             },
-                            label = { Text("左侧") }
+                            label = { Text(str(R.string.pos_left)) }
                         )
                         FilterChip(
                             selected = appearance.functionBarPosition == FunctionBarPosition.RIGHT,
                             onClick = {
                                 onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.RIGHT)) }
                             },
-                            label = { Text("右侧") }
+                            label = { Text(str(R.string.pos_right)) }
                         )
                         FilterChip(
                             selected = appearance.functionBarPosition == FunctionBarPosition.SPLIT_SIDES,
                             onClick = {
                                 onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.SPLIT_SIDES)) }
                             },
-                            label = { Text("左右平分") }
+                            label = { Text(str(R.string.pos_split_sides)) }
                         )
                     }
                     if (appearance.functionBarPosition == FunctionBarPosition.SPLIT_SIDES) {
                         Text(
-                            text = "提示：左右平分时单键较窄，建议将键盘宽度调至 95%～100%。",
+                            text = str(R.string.hint_split_sides),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     SettingSlider(
-                        title = "F 键数量 (Fn)",
+                        title = str(R.string.slider_fn_count),
                         value = appearance.functionKeyCount.toFloat(),
                         range = 1f..10f,
                         displayValue = "F1 ~ F${appearance.functionKeyCount}"
@@ -1628,30 +1726,30 @@ private fun AppearanceTab(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("交互与壁纸适配", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(str(R.string.card_interaction_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
-                Text("明暗配色模式", style = MaterialTheme.typography.bodyMedium)
+                Text(str(R.string.label_color_tone), style = MaterialTheme.typography.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = appearance.colorToneMode == ColorToneMode.AUTO_WALLPAPER,
                         onClick = {
                             onUpdateSettings { it.copy(appearance = it.appearance.copy(colorToneMode = ColorToneMode.AUTO_WALLPAPER)) }
                         },
-                        label = { Text("自动适配壁纸") }
+                        label = { Text(str(R.string.tone_auto_wallpaper)) }
                     )
                     FilterChip(
                         selected = appearance.colorToneMode == ColorToneMode.LIGHT_TEXT,
                         onClick = {
                             onUpdateSettings { it.copy(appearance = it.appearance.copy(colorToneMode = ColorToneMode.LIGHT_TEXT)) }
                         },
-                        label = { Text("浅字暗影") }
+                        label = { Text(str(R.string.tone_light_text)) }
                     )
                     FilterChip(
                         selected = appearance.colorToneMode == ColorToneMode.DARK_TEXT,
                         onClick = {
                             onUpdateSettings { it.copy(appearance = it.appearance.copy(colorToneMode = ColorToneMode.DARK_TEXT)) }
                         },
-                        label = { Text("深字亮影") }
+                        label = { Text(str(R.string.tone_dark_text)) }
                     )
                 }
 
@@ -1667,7 +1765,7 @@ private fun AppearanceTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("无操作待机自动淡化")
+                    Text(str(R.string.switch_idle_dim))
                     Switch(
                         checked = appearance.idleDimmingEnabled,
                         onCheckedChange = { checked ->
@@ -1676,10 +1774,20 @@ private fun AppearanceTab(
                     )
                 }
                 if (appearance.idleDimmingEnabled) {
-                    SettingSlider("待机淡化透明度", appearance.idleAlpha, 0.05f..0.80f, "${(appearance.idleAlpha * 100).roundToInt()}%") { v ->
+                    SettingSlider(
+                        str(R.string.slider_idle_alpha),
+                        appearance.idleAlpha,
+                        0.05f..0.80f,
+                        str(R.string.pct_fmt, (appearance.idleAlpha * 100).roundToInt())
+                    ) { v ->
                         onUpdateSettings { it.copy(appearance = it.appearance.copy(idleAlpha = v)) }
                     }
-                    SettingSlider("进入待机延迟", appearance.idleDelaySeconds.toFloat(), 2f..10f, "${appearance.idleDelaySeconds} 秒") { v ->
+                    SettingSlider(
+                        str(R.string.slider_idle_delay),
+                        appearance.idleDelaySeconds.toFloat(),
+                        2f..10f,
+                        str(R.string.seconds_fmt, appearance.idleDelaySeconds)
+                    ) { v ->
                         onUpdateSettings { it.copy(appearance = it.appearance.copy(idleDelaySeconds = v.roundToInt().coerceIn(2, 10))) }
                     }
                 }
@@ -1689,7 +1797,7 @@ private fun AppearanceTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("显示首字符缓冲提示")
+                    Text(str(R.string.switch_buffer_pill))
                     Switch(
                         checked = appearance.showBufferIndicator,
                         onCheckedChange = { checked ->
@@ -1699,10 +1807,10 @@ private fun AppearanceTab(
                 }
 
                 SettingSlider(
-                    title = "首字符自动清空超时",
+                    title = str(R.string.slider_buffer_timeout),
                     value = settings.bufferTimeoutMs / 1000f,
                     range = 1.5f..8.0f,
-                    displayValue = String.format(Locale.US, "%.1f 秒", settings.bufferTimeoutMs / 1000f)
+                    displayValue = str(R.string.float_seconds_fmt, settings.bufferTimeoutMs / 1000f)
                 ) { v ->
                     onUpdateSettings { it.copy(bufferTimeoutMs = (v * 1000L).toLong().coerceIn(1500L, 8000L)) }
                 }
@@ -1712,7 +1820,7 @@ private fun AppearanceTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("按键触感震动反馈")
+                    Text(str(R.string.switch_haptic))
                     Switch(
                         checked = appearance.hapticFeedbackEnabled,
                         onCheckedChange = { checked ->
@@ -1773,9 +1881,9 @@ private fun DesktopTextSettingsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("桌面文本框（可选）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.card_text_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = "在壁纸上展示自定义座右铭或装饰文字，支持横排与竖排",
+                        text = str(R.string.card_text_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1792,32 +1900,32 @@ private fun DesktopTextSettingsCard(
                 OutlinedTextField(
                     value = textConfig.text,
                     onValueChange = { txt -> onUpdateDesktopText { it.copy(text = txt.take(120)) } },
-                    label = { Text("展示文本（换行可分列显示）") },
-                    placeholder = { Text("例如：清风徐来") },
+                    label = { Text(str(R.string.text_input_label)) },
+                    placeholder = { Text(str(R.string.text_input_placeholder)) },
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("排列方向", style = MaterialTheme.typography.bodyMedium)
+                Text(str(R.string.text_orientation_label), style = MaterialTheme.typography.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = textConfig.orientation == TextOrientation.HORIZONTAL,
                         onClick = { onUpdateDesktopText { it.copy(orientation = TextOrientation.HORIZONTAL) } },
-                        label = { Text("横向") }
+                        label = { Text(str(R.string.orient_horizontal)) }
                     )
                     FilterChip(
                         selected = textConfig.orientation == TextOrientation.VERTICAL_RTL,
                         onClick = { onUpdateDesktopText { it.copy(orientation = TextOrientation.VERTICAL_RTL) } },
-                        label = { Text("竖排 (右→左)") }
+                        label = { Text(str(R.string.orient_vertical_rtl)) }
                     )
                     FilterChip(
                         selected = textConfig.orientation == TextOrientation.VERTICAL_LTR,
                         onClick = { onUpdateDesktopText { it.copy(orientation = TextOrientation.VERTICAL_LTR) } },
-                        label = { Text("竖排 (左→右)") }
+                        label = { Text(str(R.string.orient_vertical_ltr)) }
                     )
                 }
 
-                Text("文本字体", style = MaterialTheme.typography.bodyMedium)
+                Text(str(R.string.text_font_label), style = MaterialTheme.typography.bodyMedium)
                 FontFamilyPicker(
                     selected = textConfig.fontId,
                     onSelect = { fontId -> onUpdateDesktopText { it.copy(fontId = fontId) } },
@@ -1826,47 +1934,62 @@ private fun DesktopTextSettingsCard(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onImportCustomFont) {
-                        Text("导入本地字体 (.ttf / .otf)")
+                        Text(str(R.string.btn_import_custom_font))
                     }
                     if (customFontFileName.isNotBlank()) {
                         TextButton(onClick = onClearCustomFont) {
-                            Text("清除「$customFontFileName」")
+                            Text(str(R.string.btn_clear_custom_font_fmt, customFontFileName))
                         }
                     }
                 }
                 Text(
-                    text = "导入的本地中文字体同样可在上方「键盘字体」中选用，无需存储权限。",
+                    text = str(R.string.text_custom_font_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                SettingSlider("文本字号", textConfig.fontSizeSp, 10f..48f, "${textConfig.fontSizeSp.roundToInt()} sp") { v ->
+                SettingSlider(
+                    str(R.string.slider_text_size),
+                    textConfig.fontSizeSp,
+                    10f..48f,
+                    str(R.string.sp_fmt, textConfig.fontSizeSp.roundToInt())
+                ) { v ->
                     onUpdateDesktopText { it.copy(fontSizeSp = v) }
                 }
                 SettingSlider(
-                    title = "字体加粗（适配细字体）",
+                    title = str(R.string.slider_text_bold),
                     value = textConfig.boldStrength,
                     range = 0f..3.0f,
                     displayValue = if (textConfig.boldStrength < 0.05f) {
-                        "原字重"
+                        str(R.string.bold_default_weight)
                     } else {
                         String.format(Locale.US, "+%.1f", textConfig.boldStrength)
                     }
                 ) { v ->
                     onUpdateDesktopText { it.copy(boldStrength = if (v < 0.08f) 0f else v) }
                 }
-                SettingSlider("文本透明度", textConfig.textAlpha, 0.15f..1f, "${(textConfig.textAlpha * 100).roundToInt()}%") { v ->
+                SettingSlider(
+                    str(R.string.slider_text_alpha),
+                    textConfig.textAlpha,
+                    0.15f..1f,
+                    str(R.string.pct_fmt, (textConfig.textAlpha * 100).roundToInt())
+                ) { v ->
                     onUpdateDesktopText { it.copy(textAlpha = v) }
                 }
-                SettingSlider("字符间距", textConfig.letterSpacingSp, 0f..10f, "${textConfig.letterSpacingSp.roundToInt()} sp") { v ->
+                SettingSlider(
+                    str(R.string.slider_letter_spacing),
+                    textConfig.letterSpacingSp,
+                    0f..10f,
+                    str(R.string.sp_fmt, textConfig.letterSpacingSp.roundToInt())
+                ) { v ->
                     onUpdateDesktopText { it.copy(letterSpacingSp = v) }
                 }
 
-                Text("文本颜色", style = MaterialTheme.typography.bodyMedium)
+                Text(str(R.string.text_color_label), style = MaterialTheme.typography.bodyMedium)
                 FilterChip(
                     selected = textConfig.customColorHex.isBlank(),
                     onClick = { onUpdateDesktopText { it.copy(customColorHex = "") } },
-                    label = { Text("跟随壁纸明暗") }
+                    label = { Text(str(R.string.color_follow_wallpaper)) }
                 )
                 ColorSwatchRow(
                     selectedHex = textConfig.customColorHex,
@@ -1874,7 +1997,7 @@ private fun DesktopTextSettingsCard(
                 )
                 HexInputRow(
                     value = hexInput,
-                    placeholder = "自定义色码，如 #FFFFFF",
+                    placeholder = str(R.string.color_custom_hex_placeholder),
                     onValueChange = { hexInput = it },
                     onApply = { hex -> onUpdateDesktopText { it.copy(customColorHex = hex) } }
                 )
@@ -1884,7 +2007,7 @@ private fun DesktopTextSettingsCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("随键盘待机一起淡化")
+                    Text(str(R.string.switch_text_idle_dim))
                     Switch(
                         checked = textConfig.followIdleDimming,
                         onCheckedChange = { checked ->
@@ -1897,7 +2020,7 @@ private fun DesktopTextSettingsCard(
                     onClick = onOpenLivePreview,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("去真实壁纸预览页拖拽定位")
+                    Text(str(R.string.btn_go_preview_drag))
                 }
             }
         }
@@ -1926,9 +2049,9 @@ private fun AudioVisualizerSettingsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("桌面音乐频谱（实验性）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.card_viz_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = "需音频捕获（录音）权限；仅在桌面亮屏前台运行，切走或息屏立刻释放（0 后台耗电，0 联网）。受系统或蓝牙编码限制，不保证所有机型生效。",
+                        text = str(R.string.card_viz_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1942,9 +2065,9 @@ private fun AudioVisualizerSettingsCard(
             if (config.enabled) {
                 Text(
                     text = if (hasRecordAudioPermission) {
-                        "权限状态：已授权音频捕获（仅桌面可见时运行）"
+                        str(R.string.viz_perm_granted)
                     } else {
-                        "权限状态：尚未授予录音权限，开启后需授权方可读取频谱"
+                        str(R.string.viz_perm_missing)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (hasRecordAudioPermission) {
@@ -1954,65 +2077,85 @@ private fun AudioVisualizerSettingsCard(
                     }
                 )
 
-                Text("频谱形态", style = MaterialTheme.typography.bodyMedium)
+                Text(str(R.string.viz_style_label), style = MaterialTheme.typography.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = config.style == VisualizerStyle.BARS,
                         onClick = { onUpdate { it.copy(style = VisualizerStyle.BARS) } },
-                        label = { Text("律动音频条") }
+                        label = { Text(str(R.string.viz_style_bars)) }
                     )
                     FilterChip(
                         selected = config.style == VisualizerStyle.RING,
                         onClick = { onUpdate { it.copy(style = VisualizerStyle.RING) } },
-                        label = { Text("环形音圈") }
+                        label = { Text(str(R.string.viz_style_ring)) }
                     )
                 }
 
-                SettingSlider("频谱条数", config.barCount.toFloat(), 12f..64f, "${config.barCount} 条") { v ->
+                SettingSlider(
+                    str(R.string.slider_viz_bars),
+                    config.barCount.toFloat(),
+                    12f..64f,
+                    str(R.string.viz_bars_fmt, config.barCount)
+                ) { v ->
                     onUpdate { it.copy(barCount = v.roundToInt().coerceIn(12, 64)) }
                 }
                 if (config.style == VisualizerStyle.BARS) {
-                    SettingSlider("频谱宽度", config.widthFraction, 0.30f..1f, "${(config.widthFraction * 100).roundToInt()}%") { v ->
+                    SettingSlider(
+                        str(R.string.slider_viz_width),
+                        config.widthFraction,
+                        0.30f..1f,
+                        str(R.string.pct_fmt, (config.widthFraction * 100).roundToInt())
+                    ) { v ->
                         onUpdate { it.copy(widthFraction = v) }
                     }
                     SettingSlider(
-                        title = "频谱高度",
+                        title = str(R.string.slider_viz_height),
                         value = config.heightDp,
                         range = 36f..220f,
-                        displayValue = "${config.heightDp.roundToInt()} dp"
+                        displayValue = str(R.string.dp_fmt, config.heightDp.roundToInt())
                     ) { v ->
                         onUpdate { it.copy(heightDp = v) }
                     }
                 } else {
                     SettingSlider(
-                        title = "音圈内径",
+                        title = str(R.string.slider_viz_ring_inner),
                         value = config.ringInnerRadiusDp * 2f,
                         range = 48f..240f,
-                        displayValue = "${(config.ringInnerRadiusDp * 2f).roundToInt()} dp"
+                        displayValue = str(R.string.dp_fmt, (config.ringInnerRadiusDp * 2f).roundToInt())
                     ) { v ->
                         onUpdate { it.copy(ringInnerRadiusDp = (v / 2f).coerceIn(24f, 120f)) }
                     }
                     SettingSlider(
-                        title = "外条最大长度",
+                        title = str(R.string.slider_viz_ring_length),
                         value = config.ringBarLengthDp,
                         range = 12f..100f,
-                        displayValue = "${config.ringBarLengthDp.roundToInt()} dp"
+                        displayValue = str(R.string.dp_fmt, config.ringBarLengthDp.roundToInt())
                     ) { v ->
                         onUpdate { it.copy(ringBarLengthDp = v.coerceIn(12f, 100f)) }
                     }
                 }
-                SettingSlider("跳动灵敏度", config.sensitivity, 0.4f..2.5f, "${(config.sensitivity * 100).roundToInt()}%") { v ->
+                SettingSlider(
+                    str(R.string.slider_viz_sensitivity),
+                    config.sensitivity,
+                    0.4f..2.5f,
+                    str(R.string.pct_fmt, (config.sensitivity * 100).roundToInt())
+                ) { v ->
                     onUpdate { it.copy(sensitivity = v) }
                 }
-                SettingSlider("透明度", config.alpha, 0.15f..1f, "${(config.alpha * 100).roundToInt()}%") { v ->
+                SettingSlider(
+                    str(R.string.slider_alpha_short),
+                    config.alpha,
+                    0.15f..1f,
+                    str(R.string.pct_fmt, (config.alpha * 100).roundToInt())
+                ) { v ->
                     onUpdate { it.copy(alpha = v) }
                 }
 
-                Text("频谱颜色", style = MaterialTheme.typography.bodyMedium)
+                Text(str(R.string.viz_color_label), style = MaterialTheme.typography.bodyMedium)
                 FilterChip(
                     selected = config.customColorHex.isBlank(),
                     onClick = { onUpdate { it.copy(customColorHex = "") } },
-                    label = { Text("自动主题色") }
+                    label = { Text(str(R.string.viz_color_auto)) }
                 )
                 ColorSwatchRow(
                     selectedHex = config.customColorHex,
@@ -2020,7 +2163,7 @@ private fun AudioVisualizerSettingsCard(
                 )
                 HexInputRow(
                     value = hexInput,
-                    placeholder = "自定义色码，如 #6EE7B7",
+                    placeholder = str(R.string.color_fn_hex_placeholder),
                     onValueChange = { hexInput = it },
                     onApply = { hex -> onUpdate { it.copy(customColorHex = hex) } }
                 )
@@ -2030,7 +2173,7 @@ private fun AudioVisualizerSettingsCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("对称镜像律动")
+                    Text(str(R.string.switch_viz_symmetric))
                     Switch(
                         checked = config.symmetric,
                         onCheckedChange = { checked -> onUpdate { it.copy(symmetric = checked) } }
@@ -2042,7 +2185,7 @@ private fun AudioVisualizerSettingsCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("无音乐时自动隐藏")
+                    Text(str(R.string.switch_viz_hide_silent))
                     Switch(
                         checked = config.hideWhenSilent,
                         onCheckedChange = { checked -> onUpdate { it.copy(hideWhenSilent = checked) } }
@@ -2053,7 +2196,7 @@ private fun AudioVisualizerSettingsCard(
                     onClick = onOpenLivePreview,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("去真实壁纸预览页拖拽定位")
+                    Text(str(R.string.btn_go_preview_drag))
                 }
             }
         }
@@ -2066,6 +2209,7 @@ private fun AllAppsTab(
     appsLoading: Boolean,
     onLaunchApp: (InstalledAppItem) -> Unit
 ) {
+    val res = LocalLocalizedResources.current
     var search by remember { mutableStateOf("") }
     val filtered = remember(installedApps, search) {
         val q = search.trim().lowercase(Locale.ROOT)
@@ -2083,11 +2227,11 @@ private fun AllAppsTab(
             trailingIcon = {
                 if (search.isNotEmpty()) {
                     IconButton(onClick = { search = "" }) {
-                        Icon(Icons.Filled.Clear, contentDescription = "清空")
+                        Icon(Icons.Filled.Clear, contentDescription = str(R.string.common_clear))
                     }
                 }
             },
-            placeholder = { Text("搜索并打开未绑定快捷键的应用") },
+            placeholder = { Text(str(R.string.all_apps_search_hint)) },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -2108,6 +2252,7 @@ private fun AllAppsTab(
                     items = filtered,
                     key = { "all_${it.packageName}|${it.className}|${it.userSerialNumber}" }
                 ) { appItem ->
+                    val displayName = appItem.localizedDisplayLabel(res)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2116,11 +2261,11 @@ private fun AllAppsTab(
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AppIconThumbnail(drawable = appItem.icon, label = appItem.displayLabel)
+                        AppIconThumbnail(drawable = appItem.icon, label = displayName)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = appItem.displayLabel,
+                                text = displayName,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -2135,7 +2280,7 @@ private fun AllAppsTab(
                         }
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = "打开",
+                            contentDescription = str(R.string.common_open),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }

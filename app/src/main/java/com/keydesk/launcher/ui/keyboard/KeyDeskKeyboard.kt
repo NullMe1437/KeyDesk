@@ -58,9 +58,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.keydesk.launcher.R
 import com.keydesk.launcher.data.FunctionBarPosition
 import com.keydesk.launcher.data.KeyBinding
 import com.keydesk.launcher.data.KeyboardAppearanceConfig
+import com.keydesk.launcher.ui.i18n.str
 import com.keydesk.launcher.ui.theme.KeyFontRegistry
 import com.keydesk.launcher.ui.theme.ResolvedKeyPalette
 import kotlinx.coroutines.Job
@@ -178,7 +180,7 @@ fun KeyDeskKeyboard(
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = "继续按住 ${escapeRemainingSec}s 退出 KeyDesk 恢复原桌面",
+                    text = str(R.string.escape_countdown_hint, escapeRemainingSec),
                     color = palette.dangerColor,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium

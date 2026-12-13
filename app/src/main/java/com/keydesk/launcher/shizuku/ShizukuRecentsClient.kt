@@ -118,7 +118,7 @@ object ShizukuRecentsClient {
                         runCatching { Shizuku.unbindUserService(args, conn, true) }
                     }
                 }
-            } ?: return ClearRecentsResult.Failed("连接 Shizuku 服务超时")
+            } ?: return ClearRecentsResult.Failed("timeout")
 
             val (service, conn) = boundPair
             activeConnection = conn
@@ -128,11 +128,11 @@ object ShizukuRecentsClient {
 
             val response = withContext(Dispatchers.IO) {
                 runCatching { service.clearRecents(allProtected) }.getOrNull()
-            } ?: return ClearRecentsResult.Failed("执行清理指令失败")
+            } ?: return ClearRecentsResult.Failed("exec_failed")
 
             parseServiceResponse(response)
         } catch (t: Throwable) {
-            ClearRecentsResult.Failed(t.message ?: "未知错误")
+            ClearRecentsResult.Failed(t.message ?: "unknown")
         } finally {
             activeConnection?.let { conn ->
                 runCatching { Shizuku.unbindUserService(args, conn, true) }
@@ -148,6 +148,6 @@ object ShizukuRecentsClient {
             return ClearRecentsResult.Success(removed, total)
         }
         val err = response.removePrefix("ERR:")
-        return ClearRecentsResult.Failed(err.ifBlank { "清理失败" })
+        return ClearRecentsResult.Failed(err.ifBlank { "unknown" })
     }
 }

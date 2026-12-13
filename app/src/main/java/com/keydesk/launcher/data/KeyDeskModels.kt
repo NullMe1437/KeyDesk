@@ -82,6 +82,15 @@ enum class AppThemeMode {
 }
 
 @Serializable
+enum class AppLanguage {
+    SYSTEM,
+    ZH_HANS,
+    ZH_HANT,
+    EN,
+    JA
+}
+
+@Serializable
 enum class KeyFontId {
     SYSTEM_SANS,
     SYSTEM_MONO,
@@ -197,6 +206,7 @@ data class KeyDeskSettings(
     val lastEnabledBootCount: Int = -1,
     val swipeUpAppDrawerEnabled: Boolean = false,
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val desktopText: DesktopTextConfig = DesktopTextConfig(),
     val customFontFileName: String = "",
     val customFontRevision: Long = 0L,

@@ -39,10 +39,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.keydesk.launcher.R
 import com.keydesk.launcher.data.FunctionColorMode
 import com.keydesk.launcher.data.KeyFontId
 import com.keydesk.launcher.data.KeyboardAppearanceConfig
 import com.keydesk.launcher.domain.ColorHexHelper
+import com.keydesk.launcher.ui.i18n.str
 import com.keydesk.launcher.ui.theme.KeyFontRegistry
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,7 +66,7 @@ fun KeyboardColorControls(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "主键盘字符颜色",
+            text = str(R.string.color_main_title),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
         )
@@ -76,7 +78,7 @@ fun KeyboardColorControls(
             FilterChip(
                 selected = config.customMainTextColorHex.isBlank(),
                 onClick = { onUpdate { it.copy(customMainTextColorHex = "") } },
-                label = { Text("自动/随明暗", fontSize = 12.sp) }
+                label = { Text(str(R.string.color_auto_tone), fontSize = 12.sp) }
             )
         }
 
@@ -89,7 +91,7 @@ fun KeyboardColorControls(
 
         HexInputRow(
             value = mainHexInput,
-            placeholder = "自定义色码，如 #FFFFFF",
+            placeholder = str(R.string.color_custom_hex_placeholder),
             onValueChange = { mainHexInput = it },
             onApply = { normalized ->
                 onUpdate { it.copy(customMainTextColorHex = normalized) }
@@ -97,7 +99,7 @@ fun KeyboardColorControls(
         )
 
         Text(
-            text = "F1–Fn 快捷键颜色",
+            text = str(R.string.color_fn_title),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(top = 4.dp)
@@ -112,21 +114,21 @@ fun KeyboardColorControls(
                 onClick = {
                     onUpdate { it.copy(functionColorMode = FunctionColorMode.FOLLOW_MAIN) }
                 },
-                label = { Text("跟随主键盘", fontSize = 12.sp) }
+                label = { Text(str(R.string.color_follow_main), fontSize = 12.sp) }
             )
             FilterChip(
                 selected = config.functionColorMode == FunctionColorMode.AUTO_ACCENT,
                 onClick = {
                     onUpdate { it.copy(functionColorMode = FunctionColorMode.AUTO_ACCENT) }
                 },
-                label = { Text("自动取壁纸色", fontSize = 12.sp) }
+                label = { Text(str(R.string.color_auto_accent), fontSize = 12.sp) }
             )
             FilterChip(
                 selected = config.functionColorMode == FunctionColorMode.CUSTOM,
                 onClick = {
                     onUpdate { it.copy(functionColorMode = FunctionColorMode.CUSTOM) }
                 },
-                label = { Text("自选颜色", fontSize = 12.sp) }
+                label = { Text(str(R.string.color_custom), fontSize = 12.sp) }
             )
         }
 
@@ -144,7 +146,7 @@ fun KeyboardColorControls(
             )
             HexInputRow(
                 value = fnHexInput,
-                placeholder = "F 键色码，如 #6EE7B7",
+                placeholder = str(R.string.color_fn_hex_placeholder),
                 onValueChange = { fnHexInput = it },
                 onApply = { normalized ->
                     onUpdate {
@@ -184,7 +186,7 @@ fun FontFamilyPicker(
     ) {
         if (customFamily != null) {
             FontOptionTile(
-                label = "自定义字体",
+                label = str(R.string.font_custom_local),
                 previewSample = "汉字 Ab",
                 family = customFamily,
                 isSelected = selected == KeyFontId.CUSTOM_LOCAL,
@@ -194,7 +196,7 @@ fun FontFamilyPicker(
 
         KeyFontRegistry.options.forEach { option ->
             FontOptionTile(
-                label = option.label,
+                label = str(option.labelRes),
                 previewSample = option.previewSample,
                 family = option.family,
                 isSelected = option.id == selected,
@@ -288,13 +290,29 @@ internal fun ColorSwatchRow(
                 if (isSelected) {
                     Icon(
                         imageVector = Icons.Filled.Check,
-                        contentDescription = swatch.name,
+                        contentDescription = str(swatchLabelRes(swatch.hex)),
                         tint = checkTint,
                         modifier = Modifier.size(16.dp)
                     )
                 }
             }
         }
+    }
+}
+
+private fun swatchLabelRes(hex: String): Int {
+    return when (hex) {
+        "#F8FAFC" -> R.string.swatch_pure_white
+        "#FEF3C7" -> R.string.swatch_warm_white
+        "#CBD5E1" -> R.string.swatch_light_gray
+        "#0F172A" -> R.string.swatch_deep_ink
+        "#7DD3FC" -> R.string.swatch_ice_blue
+        "#6EE7B7" -> R.string.swatch_mint
+        "#F9A8D4" -> R.string.swatch_sakura
+        "#FCD34D" -> R.string.swatch_amber
+        "#C4B5FD" -> R.string.swatch_lavender
+        "#FDA4AF" -> R.string.swatch_coral
+        else -> R.string.swatch_pure_white
     }
 }
 
@@ -326,7 +344,7 @@ internal fun HexInputRow(
                 if (normalized != null) onApply(normalized)
             }
         ) {
-            Text("应用")
+            Text(str(R.string.common_apply))
         }
     }
 }

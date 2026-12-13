@@ -1,4 +1,336 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KeyDesk</string>
+
+    <!-- Common & Shared -->
+    <string name="action_clear_recents">Clear Recents (Shizuku)</string>
+    <string name="clone_label_suffix">&#160;(Clone)</string>
+    <string name="clone_badge">Clone</string>
+    <string name="unknown_error">Unknown error</string>
+    <string name="common_close">Close</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_apply">Apply</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_refresh">Refresh</string>
+    <string name="common_settings">Settings</string>
+    <string name="common_open">Open</string>
+    <string name="common_remove">Remove</string>
+    <string name="common_add">Add</string>
+    <string name="common_done">Done</string>
+    <string name="common_go_settings">Set Now</string>
+
+    <!-- Presets & Validation Errors -->
+    <string name="uri_preset_alipay_scan">Alipay Scan</string>
+    <string name="uri_preset_alipay_pay">Alipay Pay</string>
+    <string name="uri_preset_alipay_transit">Alipay Transit</string>
+    <string name="uri_preset_bilibili_web">Bilibili Web</string>
+    <string name="uri_err_empty">Link cannot be empty</string>
+    <string name="uri_err_too_long">Link too long (max 1024 chars)</string>
+    <string name="uri_err_whitespace">Link cannot contain spaces or newlines</string>
+    <string name="uri_err_blocked_scheme">Scheme %1$s: is blocked for security</string>
+    <string name="uri_err_incomplete">Incomplete protocol link</string>
+    <string name="uri_err_invalid_format">Enter a valid URL (https://...) or app scheme (e.g. alipayqr://...)</string>
+
+    <string name="font_err_too_large">Font file too large (max 35 MB)</string>
+    <string name="font_err_unreadable">Unable to read selected font file</string>
+    <string name="font_err_too_small">Selected file is not a valid font</string>
+    <string name="font_err_unsupported">Only .ttf / .otf / .ttc fonts are supported</string>
+    <string name="font_err_parse_failed">System failed to parse this font file</string>
+
+    <string name="recents_err_timeout">Shizuku service connection timed out</string>
+    <string name="recents_err_exec_failed">Failed to execute clear command</string>
+    <string name="recents_err_unknown">Unknown error</string>
+
+    <!-- Fonts -->
+    <string name="font_system_sans">System</string>
+    <string name="font_system_mono">Mono</string>
+    <string name="font_system_serif">Serif</string>
+    <string name="font_jetbrains">JetBrains</string>
+    <string name="font_orbitron">Sci-Fi</string>
+    <string name="font_audiowide">Cyber</string>
+    <string name="font_cinzel">Roman</string>
+    <string name="font_fredoka">Rounded</string>
+    <string name="font_dancing_script">Script</string>
+    <string name="font_pacifico">Brush</string>
+    <string name="font_great_vibes">Calligraphy</string>
+    <string name="font_unifraktur">Gothic</string>
+    <string name="font_silkscreen">Pixel</string>
+    <string name="font_custom_local">Custom Font</string>
+
+    <!-- Home, Drawer & Keyboard -->
+    <string name="home_unbound_fmt">Unbound: %1$s</string>
+    <string name="home_launch_failed_fmt">Unable to open %1$s</string>
+    <string name="home_clearing_recents">Clearing recents...</string>
+    <string name="home_cleared_recents_fmt">Cleared %1$d background tasks</string>
+    <string name="home_no_recents_to_clear">No removable background tasks</string>
+    <string name="home_shizuku_not_running_short">Shizuku is not running</string>
+    <string name="home_shizuku_perm_required">Authorize Shizuku in KeyDesk Settings first</string>
+    <string name="home_clear_failed_fmt">Clear failed: %1$s</string>
+    <string name="home_shortcut_need_default">Set KeyDesk as default Home to use shortcuts</string>
+    <string name="home_uri_open_failed_fmt">Unable to open link: %1$s</string>
+    <string name="drawer_title_fmt">App Drawer (%1$d)</string>
+    <string name="drawer_search_hint">Search app name or package</string>
+    <string name="escape_countdown_hint">Hold %1$ds more to restore system Home</string>
+
+    <!-- SettingsActivity Snackbars -->
+    <string name="snack_target_file_unwritable">Cannot write to target file</string>
+    <string name="snack_export_success">Configuration exported</string>
+    <string name="snack_export_failed_fmt">Export failed: %1$s</string>
+    <string name="snack_target_file_unreadable">Cannot read selected file</string>
+    <string name="snack_import_success_fmt">Imported config (%1$d bindings)</string>
+    <string name="snack_import_invalid">Invalid config file format</string>
+    <string name="snack_font_imported_fmt">Font imported: %1$s</string>
+    <string name="snack_font_import_failed_fmt">Font import failed: %1$s</string>
+    <string name="snack_visualizer_enabled">Experimental music spectrum enabled</string>
+    <string name="snack_visualizer_perm_needed">Audio capture (mic) permission is required for spectrum (foreground only, no recording or network)</string>
+    <string name="snack_desktop_enabled">KeyDesk desktop mode enabled</string>
+    <string name="snack_desktop_disabled">Desktop mode off; system launcher restored</string>
+    <string name="snack_shizuku_open_first">Shizuku is not running; please start Shizuku first</string>
+    <string name="snack_testing_clear_recents">Testing background clear...</string>
+    <string name="snack_test_clear_success_fmt">Test done: cleared %1$d tasks</string>
+    <string name="snack_test_shizuku_not_running">Shizuku is not running</string>
+    <string name="snack_test_shizuku_no_perm">Shizuku permission not granted</string>
+    <string name="snack_test_clear_failed_fmt">Test failed: %1$s</string>
+    <string name="snack_uri_open_failed">Unable to open link. Check target app or scheme</string>
+    <string name="snack_binding_saved_fmt">Bound %1$s</string>
+    <string name="snack_binding_removed_fmt">Removed %1$s</string>
+    <string name="snack_clipboard_copied">Configuration copied to clipboard</string>
+    <string name="snack_clipboard_empty">Clipboard is empty; copy JSON config first</string>
+    <string name="snack_clipboard_import_ok_fmt">Clipboard import succeeded (%1$d bindings)</string>
+    <string name="snack_clipboard_import_invalid">Invalid JSON format in clipboard</string>
+    <string name="snack_custom_font_cleared">Custom local font cleared</string>
+
+    <!-- Settings Tabs & ControlTab -->
+    <string name="tab_control">Control</string>
+    <string name="tab_bindings">Keys</string>
+    <string name="tab_appearance">Style</string>
+    <string name="tab_all_apps">Apps</string>
+    <string name="subtitle_default_home">Default Home Active</string>
+    <string name="subtitle_minimal_launcher">Minimal Keyboard Launcher</string>
+    <string name="cd_refresh_apps">Refresh apps</string>
+
+    <string name="quickstart_title">Quick Start</string>
+    <string name="quickstart_body">1. Bind favorite apps in Keys (e.g. v1/v2, clear recents ht)\n2. Customize opacity &amp; layout in Style live preview\n3. Enable Desktop Mode below and set as Default Home</string>
+
+    <string name="theme_title">App Theme (Dark Mode)</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <string name="lang_title">Interface Language</string>
+    <string name="lang_system">System</string>
+
+    <string name="desktop_switch_title">Desktop Mode Switch</string>
+    <string name="desktop_switch_desc">Turning off disables KeyDesk launcher and returns to system Home</string>
+    <string name="desktop_status_default">Status: Active as system default Home</string>
+    <string name="desktop_status_enabled">Status: Entry enabled; please set as Default Home in system settings</string>
+    <string name="desktop_status_disabled">Status: Disabled (using original launcher)</string>
+    <string name="btn_switch_default_home">Switch Home</string>
+    <string name="btn_set_default_home">Set Default Home</string>
+
+    <string name="drawer_toggle_title">Swipe Up for App Drawer</string>
+    <string name="drawer_toggle_desc">Triggers only outside the keyboard, avoiding the bottom gesture bar; includes search</string>
+
+    <string name="safety_title">Anti-Lockout &amp; Recovery</string>
+    <string name="reboot_restore_title">Auto-Restore After Reboot</string>
+    <string name="reboot_restore_desc">Automatically disables desktop mode on boot to prevent lockouts</string>
+    <string name="escape_duration_title">Emergency Exit Hold (Backspace)</string>
+    <string name="seconds_fmt">%1$d s</string>
+    <string name="float_seconds_fmt">%1$.1f s</string>
+    <string name="safety_enter_hint">Tip: Long-press Enter (0.6s) on home keyboard to open Settings.</string>
+
+    <string name="shizuku_card_title">Shizuku On-Demand Recents Clear</string>
+    <string name="shizuku_not_installed">Status: Shizuku not installed (only affects clear-recents action)</string>
+    <string name="shizuku_not_running">Status: Shizuku connection not received (if active, force-stop &amp; reopen KeyDesk, or enable \"Disable permission monitoring\" in Developer Options)</string>
+    <string name="shizuku_perm_required">Status: Shizuku running; permission not granted to KeyDesk</string>
+    <string name="shizuku_ready">Status: Ready (runs on demand only; 0 background usage)</string>
+    <string name="btn_grant_shizuku">Authorize Shizuku</string>
+    <string name="btn_test_clear_recents">Test Clear Recents</string>
+    <string name="btn_whitelist_fmt">Protected Apps (%1$d)</string>
+
+    <string name="backup_card_title">Backup &amp; Restore</string>
+    <string name="backup_card_desc_fmt">%1$d key bindings saved; supports JSON file (no storage permission) and clipboard</string>
+    <string name="btn_export_file">Export (.json)</string>
+    <string name="btn_import_file">Import (.json)</string>
+    <string name="btn_export_clipboard">Copy JSON</string>
+    <string name="btn_import_clipboard">Paste JSON</string>
+
+    <string name="whitelist_dialog_title">Clear Recents Whitelist</string>
+    <string name="whitelist_dialog_desc">KeyDesk, Shizuku, HomeSnap &amp; system launcher are always protected; checked apps are also skipped.</string>
+    <string name="whitelist_search_hint">Search apps</string>
+
+    <!-- BindingsTab & Dialogs -->
+    <string name="bindings_search_hint">Search app, package, or shortcut</string>
+    <string name="bindings_filter_all_fmt">All (%1$d)</string>
+    <string name="bindings_filter_bound_fmt">Bound (%1$d)</string>
+    <string name="shortcut_perm_banner">Set KeyDesk as default Home to expand &amp; bind app long-press shortcuts (Scan, Pay, etc.).</string>
+    <string name="clear_recents_hint">Built-in action · Recommended: ht</string>
+    <string name="tap_to_configure">Tap to set</string>
+    <string name="uri_card_title">Web / URI Links (Experimental)</string>
+    <string name="uri_card_desc">Bind URLs (https://...) or app schemes; instant test supported</string>
+    <string name="shortcuts_toggle_fmt">Long-press Shortcuts (%1$d)%2$s</string>
+    <string name="shortcuts_bound_suffix_fmt">&#160;· %1$d bound</string>
+    <string name="shortcuts_collapse">Collapse ▴</string>
+    <string name="shortcuts_expand">Expand ▾</string>
+    <string name="cd_test_uri">Test open</string>
+    <string name="cd_test_shortcut">Test shortcut</string>
+
+    <string name="bind_dialog_title_fmt">Set Shortcut · %1$s</string>
+    <string name="bind_dialog_existing">Bound shortcuts (tap trash to remove):</string>
+    <string name="bind_dialog_label_tag_fmt">&#160;· Label \"%1$s\"</string>
+    <string name="bind_dialog_input_label">Shortcut Key</string>
+    <string name="bind_dialog_input_placeholder">Single (w), Double (v1/ht), or f1~f10</string>
+    <string name="bind_dialog_suggest_ht">Quick-fill ht</string>
+    <string name="trigger_hint_single">Mode: Single Key + Enter</string>
+    <string name="trigger_hint_double">Mode: Double Key Instant (no Enter)</string>
+    <string name="trigger_hint_fn">Mode: F-Key Single-Tap</string>
+    <string name="bind_dialog_key_invalid">Enter 1–2 letters/digits (a-z, 0-9), or f1~f10</string>
+    <string name="fn_custom_label_title">Optional: Short F-Key Label (1–4 chars)</string>
+    <string name="fn_custom_label_placeholder_fmt">Leave blank to show %1$s</string>
+    <string name="bind_dialog_conflict_fmt">Note: %1$s is bound to \"%2$s\". Saving will overwrite it.</string>
+    <string name="btn_save_binding">Save Binding</string>
+
+    <string name="uri_dialog_title_add">Add Web / URI Link</string>
+    <string name="uri_dialog_title_edit">Edit Web / URI Link</string>
+    <string name="uri_dialog_templates">Quick templates (tap to fill):</string>
+    <string name="uri_dialog_name_label">Name</string>
+    <string name="uri_dialog_name_hint">e.g. Alipay Scan / Web</string>
+    <string name="uri_dialog_url_label">URL or Scheme</string>
+    <string name="uri_dialog_url_hint">https://... or alipayqr://...</string>
+    <string name="uri_dialog_test_fmt">Test Open (%1$s)</string>
+    <string name="uri_dialog_key_hint">e.g. s0, b1, or f1~f10</string>
+    <string name="uri_dialog_fn_placeholder_fmt">e.g. Scan; blank shows %1$s</string>
+    <string name="uri_dialog_disclaimer">Experimental: Custom schemes depend on target app &amp; OS routing; clone profiles may not respond to URIs.</string>
+
+    <!-- AppearanceTab & Live Preview -->
+    <string name="btn_open_live_preview">Live Preview &amp; Drag on Real Wallpaper</string>
+    <string name="card_kb_material_title">Keyboard Material &amp; Style</string>
+    <string name="preset_smoked_rec">Smoked Border (Rec)</string>
+    <string name="preset_smoked">Smoked</string>
+    <string name="preset_frameless">Frameless</string>
+    <string name="preset_wireframe">Wireframe</string>
+    <string name="slider_key_bg_alpha">Key Background Opacity</string>
+    <string name="slider_border_alpha">Border Opacity</string>
+    <string name="slider_char_alpha">Character Opacity</string>
+    <string name="slider_char_scale">Character Size Scale</string>
+    <string name="slider_corner_radius">Corner Radius</string>
+    <string name="slider_kb_width">Keyboard Width</string>
+    <string name="slider_key_height">Key Height</string>
+    <string name="label_kb_fonts">Keyboard Font</string>
+    <string name="label_kb_fonts_short">Keyboard Font</string>
+    <string name="btn_import_custom_font">Import Local Font (.ttf / .otf)</string>
+    <string name="btn_clear_custom_font_fmt">Clear \"%1$s\"</string>
+
+    <string name="card_fn_bar_title">F1–Fn Quick Key Bar</string>
+    <string name="switch_fn_bar_enable">Enable F1–Fn Quick Bar</string>
+    <string name="switch_fn_bar_short">F1–Fn Quick Bar</string>
+    <string name="pos_top">Top</string>
+    <string name="pos_bottom">Bottom</string>
+    <string name="pos_left">Left</string>
+    <string name="pos_right">Right</string>
+    <string name="pos_split_sides">Split Sides</string>
+    <string name="hint_split_sides">Tip: Split-side keys are narrow; 95%–100% keyboard width is recommended.</string>
+    <string name="slider_fn_count">F-Key Count (Fn)</string>
+    <string name="count_items_fmt">%1$d keys</string>
+
+    <string name="card_interaction_title">Interaction &amp; Contrast</string>
+    <string name="label_color_tone">Text Contrast Mode</string>
+    <string name="tone_auto_wallpaper">Auto Wallpaper</string>
+    <string name="tone_auto_short">Auto</string>
+    <string name="tone_light_text">Light Text</string>
+    <string name="tone_dark_text">Dark Text</string>
+    <string name="switch_idle_dim">Auto Dim When Idle</string>
+    <string name="switch_idle_dim_short">Idle Auto-Dim</string>
+    <string name="slider_idle_alpha">Idle Opacity</string>
+    <string name="slider_idle_delay">Idle Delay</string>
+    <string name="switch_buffer_pill">Show First-Char Buffer Pill</string>
+    <string name="slider_buffer_timeout">Buffer Clear Timeout</string>
+    <string name="switch_haptic">Key Haptic Vibration</string>
+
+    <string name="color_main_title">Main Key Character Color</string>
+    <string name="color_auto_tone">Auto / Contrast</string>
+    <string name="color_custom_hex_placeholder">Hex code, e.g. #FFFFFF</string>
+    <string name="color_fn_title">F1–Fn Key Color</string>
+    <string name="color_follow_main">Follow Main</string>
+    <string name="color_auto_accent">Auto Accent</string>
+    <string name="color_custom">Custom</string>
+    <string name="color_fn_hex_placeholder">F-key hex, e.g. #6EE7B7</string>
+    <string name="swatch_pure_white">White</string>
+    <string name="swatch_warm_white">Warm</string>
+    <string name="swatch_light_gray">Silver</string>
+    <string name="swatch_deep_ink">Ink</string>
+    <string name="swatch_ice_blue">Ice Blue</string>
+    <string name="swatch_mint">Mint</string>
+    <string name="swatch_sakura">Sakura</string>
+    <string name="swatch_amber">Amber</string>
+    <string name="swatch_lavender">Lavender</string>
+    <string name="swatch_coral">Coral</string>
+
+    <string name="card_text_title">Desktop Text Box (Optional)</string>
+    <string name="card_text_desc">Display custom motto on wallpaper in horizontal or vertical layout</string>
+    <string name="switch_text_enable">Enable Desktop Text Box</string>
+    <string name="text_input_label">Display Text (newlines split columns)</string>
+    <string name="text_input_placeholder">e.g. Stay Minimal</string>
+    <string name="text_orientation_label">Orientation</string>
+    <string name="orient_horizontal">Horizontal</string>
+    <string name="orient_vertical_rtl">Vertical (R→L)</string>
+    <string name="orient_vertical_ltr">Vertical (L→R)</string>
+    <string name="text_font_label">Text Font</string>
+    <string name="text_custom_font_hint">Imported local fonts work in both Text Box and Keyboard without storage permission.</string>
+    <string name="slider_text_size">Font Size</string>
+    <string name="slider_text_size_short">Size</string>
+    <string name="slider_text_bold">Boldness (for thin fonts)</string>
+    <string name="bold_default_weight">Normal</string>
+    <string name="slider_text_alpha">Text Opacity</string>
+    <string name="slider_alpha_short">Opacity</string>
+    <string name="slider_letter_spacing">Letter Spacing</string>
+    <string name="text_color_label">Text Color</string>
+    <string name="color_follow_wallpaper">Follow Wallpaper</string>
+    <string name="switch_text_idle_dim">Dim With Idle Keyboard</string>
+    <string name="btn_go_preview_drag">Drag &amp; Position on Wallpaper</string>
+
+    <string name="card_viz_title">Audio Spectrum (Experimental)</string>
+    <string name="card_viz_desc">Requires audio capture permission; runs only on visible Home screen (0 background battery, 0 network). May vary by device or Bluetooth codec.</string>
+    <string name="viz_perm_granted">Permission: Granted (visible Home only)</string>
+    <string name="viz_perm_missing">Permission: Mic capture required after enabling</string>
+    <string name="viz_style_label">Visualizer Style</string>
+    <string name="viz_style_bars">Bars</string>
+    <string name="viz_style_ring">Ring</string>
+    <string name="slider_viz_bars">Bar Count</string>
+    <string name="viz_bars_fmt">%1$d bars</string>
+    <string name="slider_viz_width">Spectrum Width</string>
+    <string name="slider_viz_height">Spectrum Height</string>
+    <string name="slider_viz_ring_inner">Ring Inner Diameter</string>
+    <string name="slider_viz_ring_length">Max Bar Length</string>
+    <string name="slider_viz_sensitivity">Sensitivity</string>
+    <string name="viz_color_label">Spectrum Color</string>
+    <string name="viz_color_auto">Auto Theme</string>
+    <string name="switch_viz_symmetric">Mirror Symmetry</string>
+    <string name="switch_viz_hide_silent">Auto-Hide When Silent</string>
+
+    <string name="all_apps_search_hint">Search and open unbound apps</string>
+
+    <!-- Live Preview -->
+    <string name="preview_tab_keyboard">Keyboard</string>
+    <string name="preview_tab_text">Text Box</string>
+    <string name="preview_tab_viz">Spectrum</string>
+    <string name="preview_drag_text_chip">Drag: Text</string>
+    <string name="preview_drag_kb_chip">Drag: Keys</string>
+    <string name="preview_drag_viz_chip">Drag: Viz</string>
+    <string name="preview_drag_hint_text">Dragging: Text Box (swipe blank area)</string>
+    <string name="preview_drag_hint_viz">Dragging: Visualizer (swipe blank area)</string>
+    <string name="preview_drag_hint_kb">Dragging: Keyboard (swipe blank area)</string>
+    <string name="preview_collapse_panel">Hide Panel</string>
+    <string name="preview_expand_panel">Parameters</string>
+    <string name="preview_reset_pos">Reset Pos</string>
+    <string name="preview_preset_title">Material &amp; Presets</string>
+    <string name="preview_text_sample">Text Preview</string>
+    <string name="preview_viz_notice">Preview shows demo wave when silent; live audio runs on Home after mic permission.</string>
+    <string name="switch_viz_enable_preview">Enable Audio Visualizer</string>
+
+    <string name="dp_fmt">%1$d dp</string>
+    <string name="sp_fmt">%1$d sp</string>
+    <string name="pct_fmt">%1$d%%</string>
 </resources>

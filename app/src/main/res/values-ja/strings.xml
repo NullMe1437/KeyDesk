@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KeyDesk</string>
+
+    <!-- Common & Shared -->
+    <string name="action_clear_recents">タスク一括消去 (Shizuku)</string>
+    <string name="clone_label_suffix">&#160;(クローン)</string>
+    <string name="clone_badge">クローン</string>
+    <string name="unknown_error">不明なエラー</string>
+    <string name="common_close">閉じる</string>
+    <string name="common_cancel">キャンセル</string>
+    <string name="common_save">保存</string>
+    <string name="common_delete">削除</string>
+    <string name="common_apply">適用</string>
+    <string name="common_clear">クリア</string>
+    <string name="common_refresh">更新</string>
+    <string name="common_settings">設定</string>
+    <string name="common_open">開く</string>
+    <string name="common_remove">削除</string>
+    <string name="common_add">追加</string>
+    <string name="common_done">完了</string>
+    <string name="common_go_settings">設定へ</string>
+
+    <!-- Presets & Validation Errors -->
+    <string name="uri_preset_alipay_scan">Alipay スキャン</string>
+    <string name="uri_preset_alipay_pay">Alipay 支払い</string>
+    <string name="uri_preset_alipay_transit">Alipay 乗車</string>
+    <string name="uri_preset_bilibili_web">Bilibili Web</string>
+    <string name="uri_err_empty">リンクを入力してください</string>
+    <string name="uri_err_too_long">リンクが長すぎます（最大 1024 文字）</string>
+    <string name="uri_err_whitespace">スペースや改行は含められません</string>
+    <string name="uri_err_blocked_scheme">安全上の理由により %1$s: は非対応です</string>
+    <string name="uri_err_incomplete">プロトコルリンクが不完全です</string>
+    <string name="uri_err_invalid_format">有効な URL（https://...）またはアプリスキーム（alipayqr://...）を入力してください</string>
+
+    <string name="font_err_too_large">フォントファイルが大きすぎます（上限 35 MB）</string>
+    <string name="font_err_unreadable">選択したフォントを読み込めません</string>
+    <string name="font_err_too_small">有効なフォントファイルではありません</string>
+    <string name="font_err_unsupported">.ttf / .otf / .ttc 形式のみ対応しています</string>
+    <string name="font_err_parse_failed">システムがこのフォントを解析できませんでした</string>
+
+    <string name="recents_err_timeout">Shizuku サービス接続がタイムアウトしました</string>
+    <string name="recents_err_exec_failed">消去コマンドの実行に失敗しました</string>
+    <string name="recents_err_unknown">不明なエラー</string>
+
+    <!-- Fonts -->
+    <string name="font_system_sans">標準</string>
+    <string name="font_system_mono">等幅</string>
+    <string name="font_system_serif">明朝風</string>
+    <string name="font_jetbrains">JetBrains</string>
+    <string name="font_orbitron">SF幾何</string>
+    <string name="font_audiowide">サイバー</string>
+    <string name="font_cinzel">ローマ調</string>
+    <string name="font_fredoka">丸ゴシック</string>
+    <string name="font_dancing_script">手書き風</string>
+    <string name="font_pacifico">ブラシ体</string>
+    <string name="font_great_vibes">筆記体</string>
+    <string name="font_unifraktur">ゴシック調</string>
+    <string name="font_silkscreen">ピクセル</string>
+    <string name="font_custom_local">カスタムフォント</string>
+
+    <!-- Home, Drawer & Keyboard -->
+    <string name="home_unbound_fmt">未設定: %1$s</string>
+    <string name="home_launch_failed_fmt">%1$s を開けませんでした</string>
+    <string name="home_clearing_recents">タスクを消去中...</string>
+    <string name="home_cleared_recents_fmt">%1$d 件のタスクを消去しました</string>
+    <string name="home_no_recents_to_clear">消去可能なタスクはありません</string>
+    <string name="home_shizuku_not_running_short">Shizuku が停止中のため実行できません</string>
+    <string name="home_shizuku_perm_required">先に KeyDesk 設定で Shizuku 権限を許可してください</string>
+    <string name="home_clear_failed_fmt">消去失敗: %1$s</string>
+    <string name="home_shortcut_need_default">ショートカットには KeyDesk を標準ホームに設定してください</string>
+    <string name="home_uri_open_failed_fmt">リンクを開けません: %1$s</string>
+    <string name="drawer_title_fmt">アプリ一覧 (%1$d)</string>
+    <string name="drawer_search_hint">アプリ名・パッケージ名を検索</string>
+    <string name="escape_countdown_hint">あと %1$ds 押し続けると標準ホームに戻ります</string>
+
+    <!-- SettingsActivity Snackbars -->
+    <string name="snack_target_file_unwritable">書き込み先を開けません</string>
+    <string name="snack_export_success">設定ファイルを書き出しました</string>
+    <string name="snack_export_failed_fmt">エクスポート失敗: %1$s</string>
+    <string name="snack_target_file_unreadable">選択したファイルを読み込めません</string>
+    <string name="snack_import_success_fmt">インポート完了（%1$d 件のキー設定）</string>
+    <string name="snack_import_invalid">設定ファイルの形式が不正です</string>
+    <string name="snack_font_imported_fmt">フォントを導入しました: %1$s</string>
+    <string name="snack_font_import_failed_fmt">フォント導入失敗: %1$s</string>
+    <string name="snack_visualizer_enabled">実験的オーディオスペクトラムを有効化しました</string>
+    <string name="snack_visualizer_perm_needed">スペクトラム表示には音声キャプチャ（マイク）権限が必要です（ホーム表示中のみ動作・録音や通信なし）</string>
+    <string name="snack_desktop_enabled">KeyDesk ホームモードを有効にしました</string>
+    <string name="snack_desktop_disabled">ホームモードを無効化し、元のホームに復元しました</string>
+    <string name="snack_shizuku_open_first">Shizuku が停止中です。先に起動してください</string>
+    <string name="snack_testing_clear_recents">タスク消去をテスト中...</string>
+    <string name="snack_test_clear_success_fmt">テスト完了：%1$d 件消去しました</string>
+    <string name="snack_test_shizuku_not_running">Shizuku が停止中です</string>
+    <string name="snack_test_shizuku_no_perm">Shizuku 権限が許可されていません</string>
+    <string name="snack_test_clear_failed_fmt">テスト失敗: %1$s</string>
+    <string name="snack_uri_open_failed">リンクを開けません。対象アプリやスキームを確認してください</string>
+    <string name="snack_binding_saved_fmt">%1$s を設定しました</string>
+    <string name="snack_binding_removed_fmt">%1$s を削除しました</string>
+    <string name="snack_clipboard_copied">設定をクリップボードにコピーしました</string>
+    <string name="snack_clipboard_empty">クリップボードが空です。先に JSON をコピーしてください</string>
+    <string name="snack_clipboard_import_ok_fmt">インポート完了（%1$d 件）</string>
+    <string name="snack_clipboard_import_invalid">クリップボードの形式が不正です</string>
+    <string name="snack_custom_font_cleared">カスタムフォントを削除しました</string>
+
+    <!-- Settings Tabs & ControlTab -->
+    <string name="tab_control">ホーム</string>
+    <string name="tab_bindings">キー</string>
+    <string name="tab_appearance">外観</string>
+    <string name="tab_all_apps">アプリ</string>
+    <string name="subtitle_default_home">標準ホーム設定済み</string>
+    <string name="subtitle_minimal_launcher">ミニマルキーボードホーム</string>
+    <string name="cd_refresh_apps">アプリ一覧を更新</string>
+
+    <string name="quickstart_title">クイックスタート</string>
+    <string name="quickstart_body">1.「キー」でよく使うアプリを登録（例: v1/v2、タスク消去 ht）\n2.「外観」のライブプレビューで透明度と配置を調整\n3. 下の「ホームモード」をオンにして標準ホームに設定</string>
+
+    <string name="theme_title">テーマ（ダークモード）</string>
+    <string name="theme_system">システム</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+
+    <string name="lang_title">表示言語</string>
+    <string name="lang_system">システム</string>
+
+    <string name="desktop_switch_title">ホームモード有効化</string>
+    <string name="desktop_switch_desc">オフにすると KeyDesk ホームを無効化し、元のホーム画面に戻ります</string>
+    <string name="desktop_status_default">状態：システム標準ホームに設定済み</string>
+    <string name="desktop_status_enabled">状態：入口は有効です。システム設定で標準ホームに選択してください</string>
+    <string name="desktop_status_disabled">状態：無効（元のホーム画面を使用中）</string>
+    <string name="btn_switch_default_home">ホーム切替</string>
+    <string name="btn_set_default_home">標準ホームに設定</string>
+
+    <string name="drawer_toggle_title">空白スワイプでアプリ一覧を開く</string>
+    <string name="drawer_toggle_desc">キーボード外の空き領域を上スワイプで起動（下部ジェスチャー回避・検索付き）</string>
+
+    <string name="safety_title">セーフティ＆リカバリ</string>
+    <string name="reboot_restore_title">再起動後に元のホームへ自動復元</string>
+    <string name="reboot_restore_desc">端末の再起動を検知するとホームモードを自動解除し操作不能を防ぎます</string>
+    <string name="escape_duration_title">緊急脱出（バックスペース長押し）時間</string>
+    <string name="seconds_fmt">%1$d 秒</string>
+    <string name="float_seconds_fmt">%1$.1f 秒</string>
+    <string name="safety_enter_hint">ヒント：ホーム画面で Enter を 0.6 秒長押しするとこの設定画面を開けます。</string>
+
+    <string name="shizuku_card_title">Shizuku タスク一括消去</string>
+    <string name="shizuku_not_installed">状態：Shizuku 未導入（タスク消去のみ利用不可。ホーム起動には影響しません）</string>
+    <string name="shizuku_not_running">状態：Shizuku と未接続（起動済みの場合は KeyDesk を再起動するか、開発者向けオプションで「権限監視を無効化」を確認）</string>
+    <string name="shizuku_perm_required">状態：Shizuku 稼働中（KeyDesk への権限未許可）</string>
+    <string name="shizuku_ready">状態：準備完了（実行時のみ接続・常駐消費ゼロ）</string>
+    <string name="btn_grant_shizuku">Shizuku を許可</string>
+    <string name="btn_test_clear_recents">今すぐ消去テスト</string>
+    <string name="btn_whitelist_fmt">保護リスト (%1$d)</string>
+
+    <string name="backup_card_title">バックアップと復元</string>
+    <string name="backup_card_desc_fmt">%1$d 件のキー設定を保存中。JSONファイル（ストレージ権限不要）やクリップボードで移行できます</string>
+    <string name="btn_export_file">書き出し (.json)</string>
+    <string name="btn_import_file">読み込み (.json)</string>
+    <string name="btn_export_clipboard">クリップボードへコピー</string>
+    <string name="btn_import_clipboard">クリップボードから読込</string>
+
+    <string name="whitelist_dialog_title">タスク消去 保護リスト</string>
+    <string name="whitelist_dialog_desc">KeyDesk・Shizuku・HomeSnap・標準ホームは常に保護されます。チェックしたアプリもスキップされます。</string>
+    <string name="whitelist_search_hint">アプリを検索</string>
+
+    <!-- BindingsTab & Dialogs -->
+    <string name="bindings_search_hint">アプリ名・パッケージ・ショートカットを検索</string>
+    <string name="bindings_filter_all_fmt">すべて (%1$d)</string>
+    <string name="bindings_filter_bound_fmt">設定済み (%1$d)</string>
+    <string name="shortcut_perm_banner">KeyDesk を標準ホームに設定すると、アプリ長押しショートカットを展開して割り当てられます。</string>
+    <string name="clear_recents_hint">内蔵システム動作 · 推奨キー: ht</string>
+    <string name="tap_to_configure">タップで設定</string>
+    <string name="uri_card_title">ウェブ / URI リンク（実験的）</string>
+    <string name="uri_card_desc">URL（https://...）やアプリスキームをキーに割り当て。即時テスト対応</string>
+    <string name="shortcuts_toggle_fmt">長押しショートカット (%1$d)%2$s</string>
+    <string name="shortcuts_bound_suffix_fmt">&#160;· %1$d 件設定</string>
+    <string name="shortcuts_collapse">閉じる ▴</string>
+    <string name="shortcuts_expand">展開 ▾</string>
+    <string name="cd_test_uri">テスト起動</string>
+    <string name="cd_test_shortcut">ショートカットをテスト</string>
+
+    <string name="bind_dialog_title_fmt">キー設定 · %1$s</string>
+    <string name="bind_dialog_existing">登録済みキー（ゴミ箱で削除）：</string>
+    <string name="bind_dialog_label_tag_fmt">&#160;· ラベル「%1$s」</string>
+    <string name="bind_dialog_input_label">ショートカットキー</string>
+    <string name="bind_dialog_input_placeholder">単キー(w)・2文字(v1/ht)・f1~f10</string>
+    <string name="bind_dialog_suggest_ht">ht を自動入力</string>
+    <string name="trigger_hint_single">判定：単キー + Enter で起動</string>
+    <string name="trigger_hint_double">判定：2文字で即起動（Enter不要）</string>
+    <string name="trigger_hint_fn">判定：Fキー ワンタップ起動</string>
+    <string name="bind_dialog_key_invalid">英数字 1〜2文字（a-z, 0-9）または f1〜f10 を入力してください</string>
+    <string name="fn_custom_label_title">任意：Fキー短縮ラベル（1〜4文字）</string>
+    <string name="fn_custom_label_placeholder_fmt">空欄時は %1$s を表示</string>
+    <string name="bind_dialog_conflict_fmt">注意：%1$s は現在「%2$s」に割当済みです。保存すると上書きされます。</string>
+    <string name="btn_save_binding">設定を保存</string>
+
+    <string name="uri_dialog_title_add">ウェブ / URI リンク追加</string>
+    <string name="uri_dialog_title_edit">ウェブ / URI リンク編集</string>
+    <string name="uri_dialog_templates">テンプレート（タップで入力）：</string>
+    <string name="uri_dialog_name_label">名前</string>
+    <string name="uri_dialog_name_hint">例：Alipayスキャン / Web</string>
+    <string name="uri_dialog_url_label">URL またはスキーム</string>
+    <string name="uri_dialog_url_hint">https://... または alipayqr://...</string>
+    <string name="uri_dialog_test_fmt">テスト起動 (%1$s)</string>
+    <string name="uri_dialog_key_hint">例：s0、b1、f1〜f10</string>
+    <string name="uri_dialog_fn_placeholder_fmt">例：読取（空欄時 %1$s）</string>
+    <string name="uri_dialog_disclaimer">実験的機能：カスタムスキームは対象アプリの対応やOSルーティングに依存します（クローン環境では動作しない場合があります）。</string>
+
+    <!-- AppearanceTab & Live Preview -->
+    <string name="btn_open_live_preview">ライブ壁紙上でリアルタイムプレビュー＆配置</string>
+    <string name="card_kb_material_title">キーボード質感と枠線スタイル</string>
+    <string name="preset_smoked_rec">スモーク枠（推奨）</string>
+    <string name="preset_smoked">スモーク枠</string>
+    <string name="preset_frameless">フレームレス</string>
+    <string name="preset_wireframe">極細ワイヤー</string>
+    <string name="slider_key_bg_alpha">キー背景の透明度</string>
+    <string name="slider_border_alpha">枠線の透明度</string>
+    <string name="slider_char_alpha">文字の透明度</string>
+    <string name="slider_char_scale">文字サイズ倍率</string>
+    <string name="slider_corner_radius">角丸の半径</string>
+    <string name="slider_kb_width">キーボード幅</string>
+    <string name="slider_key_height">キーの高さ</string>
+    <string name="label_kb_fonts">キーボードフォント</string>
+    <string name="label_kb_fonts_short">キーボードフォント</string>
+    <string name="btn_import_custom_font">ローカルフォントを導入 (.ttf / .otf)</string>
+    <string name="btn_clear_custom_font_fmt">「%1$s」を削除</string>
+
+    <string name="card_fn_bar_title">F1–Fn ワンタップバー</string>
+    <string name="switch_fn_bar_enable">F1–Fn クイックバーを有効化</string>
+    <string name="switch_fn_bar_short">F1–Fn バー</string>
+    <string name="pos_top">上部</string>
+    <string name="pos_bottom">下部</string>
+    <string name="pos_left">左側</string>
+    <string name="pos_right">右側</string>
+    <string name="pos_split_sides">左右分割</string>
+    <string name="hint_split_sides">ヒント：左右分割時はキー幅が狭くなるため、キーボード幅 95%〜100% を推奨します。</string>
+    <string name="slider_fn_count">Fキー数 (Fn)</string>
+    <string name="count_items_fmt">%1$d 個</string>
+
+    <string name="card_interaction_title">操作感と壁紙アダプト</string>
+    <string name="label_color_tone">文字コントラスト</string>
+    <string name="tone_auto_wallpaper">壁紙に自動適応</string>
+    <string name="tone_auto_short">自動</string>
+    <string name="tone_light_text">明文字・暗影</string>
+    <string name="tone_dark_text">暗文字・明影</string>
+    <string name="switch_idle_dim">待機時に自動で薄くする</string>
+    <string name="switch_idle_dim_short">待機時フェード</string>
+    <string name="slider_idle_alpha">待機時の透明度</string>
+    <string name="slider_idle_delay">待機フェードまでの時間</string>
+    <string name="switch_buffer_pill">1文字目入力プレビュー表示</string>
+    <string name="slider_buffer_timeout">1文字目の自動リセット時間</string>
+    <string name="switch_haptic">キータッチ振動フィードバック</string>
+
+    <string name="color_main_title">メインキー文字色</string>
+    <string name="color_auto_tone">自動（明暗連動）</string>
+    <string name="color_custom_hex_placeholder">カラーコード (例: #FFFFFF)</string>
+    <string name="color_fn_title">F1–Fn キー文字色</string>
+    <string name="color_follow_main">メインに連動</string>
+    <string name="color_auto_accent">壁紙アクセント</string>
+    <string name="color_custom">カスタム</string>
+    <string name="color_fn_hex_placeholder">Fキー色 (例: #6EE7B7)</string>
+    <string name="swatch_pure_white">白</string>
+    <string name="swatch_warm_white">クリーム</string>
+    <string name="swatch_light_gray">シルバー</string>
+    <string name="swatch_deep_ink">ダーク</string>
+    <string name="swatch_ice_blue">アイスブルー</string>
+    <string name="swatch_mint">ミント</string>
+    <string name="swatch_sakura">サクラ</string>
+    <string name="swatch_amber">アンバー</string>
+    <string name="swatch_lavender">ラベンダー</string>
+    <string name="swatch_coral">コーラル</string>
+
+    <string name="card_text_title">デスクトップテキスト（任意）</string>
+    <string name="card_text_desc">壁紙上に好きなテキストを表示（横書き・縦書き対応）</string>
+    <string name="switch_text_enable">デスクトップテキストを有効化</string>
+    <string name="text_input_label">表示テキスト（改行で列分割）</string>
+    <string name="text_input_placeholder">例：明鏡止水</string>
+    <string name="text_orientation_label">文字の向き</string>
+    <string name="orient_horizontal">横書き</string>
+    <string name="orient_vertical_rtl">縦書き (右→左)</string>
+    <string name="orient_vertical_ltr">縦書き (左→右)</string>
+    <string name="text_font_label">フォント</string>
+    <string name="text_custom_font_hint">導入したフォントは上の「キーボードフォント」でも使えます（ストレージ権限不要）。</string>
+    <string name="slider_text_size">文字サイズ</string>
+    <string name="slider_text_size_short">サイズ</string>
+    <string name="slider_text_bold">太さ調整（細字フォント対応）</string>
+    <string name="bold_default_weight">標準</string>
+    <string name="slider_text_alpha">テキスト透明度</string>
+    <string name="slider_alpha_short">透明度</string>
+    <string name="slider_letter_spacing">文字間隔</string>
+    <string name="text_color_label">文字色</string>
+    <string name="color_follow_wallpaper">壁紙の明暗に連動</string>
+    <string name="switch_text_idle_dim">キーボード待機に合わせてフェード</string>
+    <string name="btn_go_preview_drag">ライブ壁紙プレビューで位置を調整</string>
+
+    <string name="card_viz_title">オーディオスペクトラム（実験的）</string>
+    <string name="card_viz_desc">音声キャプチャ権限が必要。ホーム画面表示中のみ動作し、常駐消費・通信は一切ありません（端末やBluetoothコーデックにより反応しない場合があります）。</string>
+    <string name="viz_perm_granted">権限：許可済み（ホーム表示中のみ動作）</string>
+    <string name="viz_perm_missing">権限：未許可（有効化後に音声キャプチャの許可が必要です）</string>
+    <string name="viz_style_label">表示スタイル</string>
+    <string name="viz_style_bars">オーディオバー</string>
+    <string name="viz_style_ring">サークルリング</string>
+    <string name="slider_viz_bars">バー本数</string>
+    <string name="viz_bars_fmt">%1$d 本</string>
+    <string name="slider_viz_width">スペクトラム幅</string>
+    <string name="slider_viz_height">スペクトラム高さ</string>
+    <string name="slider_viz_ring_inner">リング内径</string>
+    <string name="slider_viz_ring_length">バー最大長</string>
+    <string name="slider_viz_sensitivity">反応感度</string>
+    <string name="viz_color_label">スペクトラム色</string>
+    <string name="viz_color_auto">自動テーマ色</string>
+    <string name="switch_viz_symmetric">対称ミラー表示</string>
+    <string name="switch_viz_hide_silent">無音時に自動で隠す</string>
+
+    <string name="all_apps_search_hint">未登録のアプリを検索して起動</string>
+
+    <!-- Live Preview -->
+    <string name="preview_tab_keyboard">キーボード</string>
+    <string name="preview_tab_text">テキスト</string>
+    <string name="preview_tab_viz">波形</string>
+    <string name="preview_drag_text_chip">移動: テキスト</string>
+    <string name="preview_drag_kb_chip">移動: キー</string>
+    <string name="preview_drag_viz_chip">移動: 波形</string>
+    <string name="preview_drag_hint_text">移動対象：テキスト（空き領域をスワイプ）</string>
+    <string name="preview_drag_hint_viz">移動対象：スペクトラム（空き領域をスワイプ）</string>
+    <string name="preview_drag_hint_kb">移動対象：キーボード（空き領域をスワイプ）</string>
+    <string name="preview_collapse_panel">パネルを閉じる</string>
+    <string name="preview_expand_panel">パネルを開く</string>
+    <string name="preview_reset_pos">位置リセット</string>
+    <string name="preview_preset_title">質感・スタイルプリセット</string>
+    <string name="preview_text_sample">テキストプレビュー</string>
+    <string name="preview_viz_notice">プレビューでは無音時にデモ波形を表示。実再生には外観設定で有効化とマイク権限が必要です。</string>
+    <string name="switch_viz_enable_preview">スペクトラムを有効化</string>
+
+    <string name="dp_fmt">%1$d dp</string>
+    <string name="sp_fmt">%1$d sp</string>
+    <string name="pct_fmt">%1$d%%</string>
+</resources>
