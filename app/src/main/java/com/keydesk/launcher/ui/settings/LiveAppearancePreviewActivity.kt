@@ -63,6 +63,9 @@ import com.keydesk.launcher.data.KeyDeskSettings
 import com.keydesk.launcher.data.KeyboardAppearanceConfig
 import com.keydesk.launcher.data.KeyboardStylePreset
 import com.keydesk.launcher.data.TextOrientation
+import com.keydesk.launcher.data.VisualizerBarDirection
+import com.keydesk.launcher.data.VisualizerBarShape
+import com.keydesk.launcher.data.VisualizerRingMode
 import com.keydesk.launcher.data.VisualizerStyle
 import com.keydesk.launcher.data.withPreset
 import com.keydesk.launcher.ui.home.DesktopTextWidget
@@ -758,6 +761,46 @@ private fun PreviewControlPanel(
                             onUpdateVisualizer { it.copy(style = VisualizerStyle.RING) }
                         }
                     }
+                    Text(str(R.string.viz_shape_label), color = Color(0xFFE2E8F0), fontSize = 13.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PresetChip(str(R.string.viz_shape_square), vizConfig.barShape == VisualizerBarShape.SQUARE) {
+                            onUpdateVisualizer { it.copy(barShape = VisualizerBarShape.SQUARE) }
+                        }
+                        PresetChip(str(R.string.viz_shape_rounded), vizConfig.barShape == VisualizerBarShape.ROUNDED) {
+                            onUpdateVisualizer { it.copy(barShape = VisualizerBarShape.ROUNDED) }
+                        }
+                    }
+                    if (vizConfig.style == VisualizerStyle.BARS) {
+                        Text(str(R.string.viz_direction_label), color = Color(0xFFE2E8F0), fontSize = 13.sp)
+                        val directionOptions = listOf(
+                            VisualizerBarDirection.UP to R.string.viz_dir_up,
+                            VisualizerBarDirection.DOWN to R.string.viz_dir_down,
+                            VisualizerBarDirection.VERTICAL_CENTER to R.string.viz_dir_vertical_center,
+                            VisualizerBarDirection.LEFT to R.string.viz_dir_left,
+                            VisualizerBarDirection.RIGHT to R.string.viz_dir_right,
+                            VisualizerBarDirection.HORIZONTAL_CENTER to R.string.viz_dir_horizontal_center
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            directionOptions.forEach { (dir, labelRes) ->
+                                PresetChip(str(labelRes), vizConfig.barDirection == dir) {
+                                    onUpdateVisualizer { it.copy(barDirection = dir) }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(str(R.string.viz_ring_mode_label), color = Color(0xFFE2E8F0), fontSize = 13.sp)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PresetChip(str(R.string.viz_ring_centered), vizConfig.ringMode == VisualizerRingMode.CENTERED) {
+                                onUpdateVisualizer { it.copy(ringMode = VisualizerRingMode.CENTERED) }
+                            }
+                            PresetChip(str(R.string.viz_ring_outward), vizConfig.ringMode == VisualizerRingMode.OUTWARD) {
+                                onUpdateVisualizer { it.copy(ringMode = VisualizerRingMode.OUTWARD) }
+                            }
+                        }
+                    }
                     PreviewSlider(
                         str(R.string.slider_viz_bars),
                         vizConfig.barCount.toFloat(),
@@ -767,8 +810,9 @@ private fun PreviewControlPanel(
                         onUpdateVisualizer { it.copy(barCount = v.roundToInt().coerceIn(12, 64)) }
                     }
                     if (vizConfig.style == VisualizerStyle.BARS) {
+                        val isColumn = vizConfig.barDirection.isColumnLayout
                         PreviewSlider(
-                            str(R.string.slider_viz_width),
+                            str(if (isColumn) R.string.slider_viz_span else R.string.slider_viz_width),
                             vizConfig.widthFraction,
                             0.30f..1f,
                             str(R.string.pct_fmt, (vizConfig.widthFraction * 100).roundToInt())
@@ -776,7 +820,7 @@ private fun PreviewControlPanel(
                             onUpdateVisualizer { it.copy(widthFraction = v) }
                         }
                         PreviewSlider(
-                            str(R.string.slider_viz_height),
+                            str(if (isColumn) R.string.slider_viz_amplitude else R.string.slider_viz_height),
                             vizConfig.heightDp,
                             36f..220f,
                             str(R.string.dp_fmt, vizConfig.heightDp.roundToInt())

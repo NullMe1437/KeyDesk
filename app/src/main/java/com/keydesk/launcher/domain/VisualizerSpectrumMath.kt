@@ -161,9 +161,18 @@ object VisualizerSpectrumMath {
             val effectiveFloor = effectiveCeiling - spanDb
             return FloatArray(compensatedDb.size) { i ->
                 val norm = ((compensatedDb[i] - effectiveFloor) / spanDb).coerceIn(0f, 1f)
-                (norm.pow(1.30f) * sensitivity).coerceIn(0f, 1f)
+                applySensitivitySoftLimit(norm.pow(1.25f), sensitivity)
             }
         }
+    }
+
+    fun applySensitivitySoftLimit(baseLevel: Float, sensitivity: Float): Float {
+        val x = baseLevel.coerceAtLeast(0f) * sensitivity.coerceIn(0.4f, 2.5f)
+        val knee = 0.72f
+        if (x <= knee) return x.coerceIn(0f, 1f)
+        val excess = x - knee
+        val headroom = 1f - knee
+        return (knee + headroom * (excess / (excess + headroom))).coerceIn(0f, 1f)
     }
 
     class AdaptivePeakTracker {
@@ -223,7 +232,7 @@ object VisualizerSpectrumMath {
         val binHz = sampleRateHz / analyzer.fftSize
 
         val minHz = 55f
-        val maxHz = min(10_000f, nyquistHz * 0.85f).coerceAtLeast(1500f)
+        val maxHz = min(6_800f, nyquistHz * 0.85f).coerceAtLeast(1500f)
         val minBin = (minHz / binHz).coerceIn(1f, (halfSize - 3).toFloat())
         val maxBin = (maxHz / binHz).coerceIn(minBin + 4f, (halfSize - 1).toFloat())
         val binRatio = maxBin / minBin
@@ -271,7 +280,7 @@ object VisualizerSpectrumMath {
         } else {
             FloatArray(uniqueBands) { i ->
                 val norm = ((compensatedDb[i] + 52f) / 44f).coerceIn(0f, 1f)
-                (norm.pow(1.30f) * safeSensitivity).coerceIn(0f, 1f)
+                applySensitivitySoftLimit(norm.pow(1.25f), safeSensitivity)
             }
         }
 

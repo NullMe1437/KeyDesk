@@ -106,6 +106,9 @@ class SettingsSerializationTest {
             audioVisualizer = AudioVisualizerConfig(
                 enabled = true,
                 style = VisualizerStyle.RING,
+                barShape = VisualizerBarShape.ROUNDED,
+                barDirection = VisualizerBarDirection.HORIZONTAL_CENTER,
+                ringMode = VisualizerRingMode.OUTWARD,
                 barCount = 36,
                 widthFraction = 0.85f,
                 heightDp = 140f,
@@ -149,6 +152,9 @@ class SettingsSerializationTest {
         assertEquals(123456L, decoded.customFontRevision)
         assertTrue(decoded.audioVisualizer.enabled)
         assertEquals(VisualizerStyle.RING, decoded.audioVisualizer.style)
+        assertEquals(VisualizerBarShape.ROUNDED, decoded.audioVisualizer.barShape)
+        assertEquals(VisualizerBarDirection.HORIZONTAL_CENTER, decoded.audioVisualizer.barDirection)
+        assertEquals(VisualizerRingMode.OUTWARD, decoded.audioVisualizer.ringMode)
         assertEquals(36, decoded.audioVisualizer.barCount)
         assertEquals(72f, decoded.audioVisualizer.ringInnerRadiusDp, 0.001f)
         assertEquals(48f, decoded.audioVisualizer.ringBarLengthDp, 0.001f)
@@ -181,6 +187,9 @@ class SettingsSerializationTest {
         assertEquals("", decoded.customFontFileName)
         assertEquals(false, decoded.audioVisualizer.enabled)
         assertEquals(VisualizerStyle.BARS, decoded.audioVisualizer.style)
+        assertEquals(VisualizerBarShape.SQUARE, decoded.audioVisualizer.barShape)
+        assertEquals(VisualizerBarDirection.UP, decoded.audioVisualizer.barDirection)
+        assertEquals(VisualizerRingMode.CENTERED, decoded.audioVisualizer.ringMode)
         assertEquals(56f, decoded.audioVisualizer.ringInnerRadiusDp, 0.001f)
         assertEquals(38f, decoded.audioVisualizer.ringBarLengthDp, 0.001f)
         assertEquals(true, decoded.audioVisualizer.symmetric)

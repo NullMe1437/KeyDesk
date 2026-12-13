@@ -287,4 +287,16 @@ class VisualizerSpectrumMathTest {
         assertEquals(ring.first(), ring.last(), 0.0001f)
         assertTrue("96 kHz high end should stay active", ring.any { it > 0.20f })
     }
+
+    @Test
+    fun highSensitivityUsesSoftLimitWithoutFlatClipping() {
+        val belowKnee = VisualizerSpectrumMath.applySensitivitySoftLimit(0.25f, 2.5f)
+        assertEquals(0.625f, belowKnee, 0.0001f)
+
+        val midPeak = VisualizerSpectrumMath.applySensitivitySoftLimit(0.50f, 2.5f)
+        val highPeak = VisualizerSpectrumMath.applySensitivitySoftLimit(0.85f, 2.5f)
+        assertTrue("Soft knee should exceed 0.72 threshold ($midPeak)", midPeak > 0.72f)
+        assertTrue("Soft knee should stay below hard clip 1.0 ($highPeak)", highPeak < 1.0f)
+        assertTrue("Higher input ($highPeak) must still exceed lower input ($midPeak)", highPeak > midPeak)
+    }
 }

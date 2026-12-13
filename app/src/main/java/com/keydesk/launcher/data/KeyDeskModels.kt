@@ -115,9 +115,37 @@ enum class VisualizerStyle {
 }
 
 @Serializable
+enum class VisualizerBarShape {
+    SQUARE,
+    ROUNDED
+}
+
+@Serializable
+enum class VisualizerRingMode {
+    CENTERED,
+    OUTWARD
+}
+
+@Serializable
+enum class VisualizerBarDirection {
+    UP,
+    DOWN,
+    VERTICAL_CENTER,
+    LEFT,
+    RIGHT,
+    HORIZONTAL_CENTER;
+
+    val isColumnLayout: Boolean
+        get() = this == LEFT || this == RIGHT || this == HORIZONTAL_CENTER
+}
+
+@Serializable
 data class AudioVisualizerConfig(
     val enabled: Boolean = false,
     val style: VisualizerStyle = VisualizerStyle.BARS,
+    val barShape: VisualizerBarShape = VisualizerBarShape.SQUARE,
+    val barDirection: VisualizerBarDirection = VisualizerBarDirection.UP,
+    val ringMode: VisualizerRingMode = VisualizerRingMode.CENTERED,
     val barCount: Int = 28,
     val widthFraction: Float = 0.80f,
     val heightDp: Float = 84f,

@@ -93,6 +93,9 @@ import com.keydesk.launcher.data.KeyboardStylePreset
 import com.keydesk.launcher.data.SystemActionId
 import com.keydesk.launcher.data.TextOrientation
 import com.keydesk.launcher.data.TriggerType
+import com.keydesk.launcher.data.VisualizerBarDirection
+import com.keydesk.launcher.data.VisualizerBarShape
+import com.keydesk.launcher.data.VisualizerRingMode
 import com.keydesk.launcher.data.VisualizerStyle
 import com.keydesk.launcher.domain.KeyBindingValidator
 import com.keydesk.launcher.domain.UriLinkValidator
@@ -2091,6 +2094,55 @@ private fun AudioVisualizerSettingsCard(
                     )
                 }
 
+                Text(str(R.string.viz_shape_label), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = config.barShape == VisualizerBarShape.SQUARE,
+                        onClick = { onUpdate { it.copy(barShape = VisualizerBarShape.SQUARE) } },
+                        label = { Text(str(R.string.viz_shape_square)) }
+                    )
+                    FilterChip(
+                        selected = config.barShape == VisualizerBarShape.ROUNDED,
+                        onClick = { onUpdate { it.copy(barShape = VisualizerBarShape.ROUNDED) } },
+                        label = { Text(str(R.string.viz_shape_rounded)) }
+                    )
+                }
+
+                if (config.style == VisualizerStyle.BARS) {
+                    Text(str(R.string.viz_direction_label), style = MaterialTheme.typography.bodyMedium)
+                    val directionOptions = listOf(
+                        VisualizerBarDirection.UP to R.string.viz_dir_up,
+                        VisualizerBarDirection.DOWN to R.string.viz_dir_down,
+                        VisualizerBarDirection.VERTICAL_CENTER to R.string.viz_dir_vertical_center,
+                        VisualizerBarDirection.LEFT to R.string.viz_dir_left,
+                        VisualizerBarDirection.RIGHT to R.string.viz_dir_right,
+                        VisualizerBarDirection.HORIZONTAL_CENTER to R.string.viz_dir_horizontal_center
+                    )
+                    FlowRowCompact {
+                        directionOptions.forEach { (dir, labelRes) ->
+                            FilterChip(
+                                selected = config.barDirection == dir,
+                                onClick = { onUpdate { it.copy(barDirection = dir) } },
+                                label = { Text(str(labelRes)) }
+                            )
+                        }
+                    }
+                } else {
+                    Text(str(R.string.viz_ring_mode_label), style = MaterialTheme.typography.bodyMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = config.ringMode == VisualizerRingMode.CENTERED,
+                            onClick = { onUpdate { it.copy(ringMode = VisualizerRingMode.CENTERED) } },
+                            label = { Text(str(R.string.viz_ring_centered)) }
+                        )
+                        FilterChip(
+                            selected = config.ringMode == VisualizerRingMode.OUTWARD,
+                            onClick = { onUpdate { it.copy(ringMode = VisualizerRingMode.OUTWARD) } },
+                            label = { Text(str(R.string.viz_ring_outward)) }
+                        )
+                    }
+                }
+
                 SettingSlider(
                     str(R.string.slider_viz_bars),
                     config.barCount.toFloat(),
@@ -2100,8 +2152,9 @@ private fun AudioVisualizerSettingsCard(
                     onUpdate { it.copy(barCount = v.roundToInt().coerceIn(12, 64)) }
                 }
                 if (config.style == VisualizerStyle.BARS) {
+                    val isColumn = config.barDirection.isColumnLayout
                     SettingSlider(
-                        str(R.string.slider_viz_width),
+                        str(if (isColumn) R.string.slider_viz_span else R.string.slider_viz_width),
                         config.widthFraction,
                         0.30f..1f,
                         str(R.string.pct_fmt, (config.widthFraction * 100).roundToInt())
@@ -2109,7 +2162,7 @@ private fun AudioVisualizerSettingsCard(
                         onUpdate { it.copy(widthFraction = v) }
                     }
                     SettingSlider(
-                        title = str(R.string.slider_viz_height),
+                        title = str(if (isColumn) R.string.slider_viz_amplitude else R.string.slider_viz_height),
                         value = config.heightDp,
                         range = 36f..220f,
                         displayValue = str(R.string.dp_fmt, config.heightDp.roundToInt())
