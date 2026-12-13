@@ -22,6 +22,14 @@ import com.keydesk.launcher.domain.VisualizerSpectrumMath
 import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicReference
 
+private class VisualizerSessionHolder {
+    var visualizer: Visualizer? = null
+    var captureSize: Int = 1024
+    var samplingRateMilliHz: Int = 48_000_000
+    var usingFallbackCallback: Boolean = false
+    var consecutivePollErrors: Int = 0
+}
+
 @Composable
 fun rememberAudioVisualizerLevels(
     enabled: Boolean,
@@ -49,22 +57,24 @@ fun rememberAudioVisualizerLevels(
         )
     }
 
-    val targetRef = remember(safeCount) { AtomicReference(FloatArray(safeCount)) }
+    val holder = remember { VisualizerSessionHolder() }
+    val fallbackWaveRef = remember { AtomicReference<ByteArray?>(null) }
     val displayedState = remember(safeCount) { mutableStateOf(FloatArray(safeCount)) }
-    val peakTracker = remember(safeCount) { VisualizerSpectrumMath.AdaptivePeakTracker() }
+    val analyzer = remember { VisualizerSpectrumMath.WaveformFftAnalyzer() }
+    val dbTracker = remember(safeCount) { VisualizerSpectrumMath.AdaptiveDbTracker() }
 
     DisposableEffect(lifecycleOwner, enabled, safeCount) {
-        var activeVisualizer: Visualizer? = null
-
         fun stopAndRelease() {
-            activeVisualizer?.let { viz ->
+            holder.visualizer?.let { viz ->
                 runCatching { viz.enabled = false }
                 runCatching { viz.setDataCaptureListener(null, 0, false, false) }
                 runCatching { viz.release() }
             }
-            activeVisualizer = null
-            peakTracker.reset()
-            targetRef.set(FloatArray(safeCount))
+            holder.visualizer = null
+            holder.usingFallbackCallback = false
+            holder.consecutivePollErrors = 0
+            fallbackWaveRef.set(null)
+            dbTracker.reset()
         }
 
         fun startIfEligible() {
@@ -73,55 +83,25 @@ fun rememberAudioVisualizerLevels(
                 Manifest.permission.RECORD_AUDIO
             ) == PackageManager.PERMISSION_GRANTED
 
-            if (!enabled || !isResumed || !hasPermission || activeVisualizer != null) {
+            if (!enabled || !isResumed || !hasPermission || holder.visualizer != null) {
                 return
             }
 
             runCatching {
                 val viz = Visualizer(0)
                 val sizeRange = Visualizer.getCaptureSizeRange()
-                val desired = 512.coerceIn(sizeRange[0], sizeRange[1])
+                val desired = 1024.coerceIn(sizeRange[0], sizeRange[1])
                 val validPowerOfTwo = Integer.highestOneBit(desired).coerceIn(sizeRange[0], sizeRange[1])
                 viz.captureSize = validPowerOfTwo
                 runCatching { viz.scalingMode = Visualizer.SCALING_MODE_NORMALIZED }
-
-                val rate = Visualizer.getMaxCaptureRate().coerceAtLeast(10_000)
-                viz.setDataCaptureListener(
-                    object : Visualizer.OnDataCaptureListener {
-                        override fun onWaveFormDataCapture(
-                            visualizer: Visualizer?,
-                            waveform: ByteArray?,
-                            samplingRate: Int
-                        ) = Unit
-
-                        override fun onFftDataCapture(
-                            visualizer: Visualizer?,
-                            fft: ByteArray?,
-                            samplingRate: Int
-                        ) {
-                            if (fft != null && fft.isNotEmpty()) {
-                                val currentStyle = latestStyle
-                                targetRef.set(
-                                    VisualizerSpectrumMath.fftBytesToLevels(
-                                        fft = fft,
-                                        barCount = safeCount,
-                                        sensitivity = latestSensitivity,
-                                        samplingRateMilliHz = samplingRate,
-                                        symmetric = latestSymmetric,
-                                        circularSmoothing = currentStyle == VisualizerStyle.RING,
-                                        barCenterSymmetric = currentStyle == VisualizerStyle.BARS,
-                                        peakTracker = peakTracker
-                                    )
-                                )
-                            }
-                        }
-                    },
-                    rate,
-                    false,
-                    true
-                )
                 viz.enabled = true
-                activeVisualizer = viz
+
+                holder.captureSize = validPowerOfTwo
+                holder.samplingRateMilliHz = runCatching { viz.samplingRate }.getOrDefault(48_000_000)
+                holder.usingFallbackCallback = false
+                holder.consecutivePollErrors = 0
+                fallbackWaveRef.set(null)
+                holder.visualizer = viz
             }.onFailure {
                 stopAndRelease()
             }
@@ -166,9 +146,92 @@ fun rememberAudioVisualizerLevels(
             return@LaunchedEffect
         }
 
+        var waveBuffer = ByteArray(holder.captureSize.coerceAtLeast(128))
         var phase = 0f
+        var silentStreak = 0
+
+        fun attachFallbackWaveformListener(viz: Visualizer) {
+            holder.usingFallbackCallback = true
+            runCatching {
+                viz.enabled = false
+                viz.setDataCaptureListener(
+                    object : Visualizer.OnDataCaptureListener {
+                        override fun onWaveFormDataCapture(
+                            visualizer: Visualizer?,
+                            waveform: ByteArray?,
+                            samplingRate: Int
+                        ) {
+                            if (waveform != null && waveform.isNotEmpty()) {
+                                if (samplingRate > 0) {
+                                    holder.samplingRateMilliHz = samplingRate
+                                }
+                                fallbackWaveRef.set(waveform.copyOf())
+                            }
+                        }
+
+                        override fun onFftDataCapture(
+                            visualizer: Visualizer?,
+                            fft: ByteArray?,
+                            samplingRate: Int
+                        ) = Unit
+                    },
+                    Visualizer.getMaxCaptureRate().coerceAtLeast(10_000),
+                    true,
+                    false
+                )
+                viz.enabled = true
+            }
+        }
+
         while (true) {
-            val liveTarget = targetRef.get()
+            val currentStyle = latestStyle
+            val activeViz = holder.visualizer
+            var liveTarget = FloatArray(safeCount)
+
+            if (activeViz != null) {
+                if (!holder.usingFallbackCallback) {
+                    val targetLen = holder.captureSize.coerceAtLeast(128)
+                    if (waveBuffer.size != targetLen) {
+                        waveBuffer = ByteArray(targetLen)
+                    }
+                    val status = runCatching { activeViz.getWaveForm(waveBuffer) }.getOrDefault(Visualizer.ERROR)
+                    if (status == Visualizer.SUCCESS) {
+                        holder.consecutivePollErrors = 0
+                        liveTarget = VisualizerSpectrumMath.waveformBytesToLevels(
+                            waveform = waveBuffer,
+                            barCount = safeCount,
+                            sensitivity = latestSensitivity,
+                            samplingRateMilliHz = holder.samplingRateMilliHz,
+                            symmetric = latestSymmetric,
+                            circularSmoothing = currentStyle == VisualizerStyle.RING,
+                            barCenterSymmetric = currentStyle == VisualizerStyle.BARS,
+                            analyzer = analyzer,
+                            dbTracker = dbTracker
+                        )
+                    } else {
+                        holder.consecutivePollErrors++
+                        if (holder.consecutivePollErrors >= 3) {
+                            attachFallbackWaveformListener(activeViz)
+                        }
+                    }
+                } else {
+                    val cbWave = fallbackWaveRef.get()
+                    if (cbWave != null) {
+                        liveTarget = VisualizerSpectrumMath.waveformBytesToLevels(
+                            waveform = cbWave,
+                            barCount = safeCount,
+                            sensitivity = latestSensitivity,
+                            samplingRateMilliHz = holder.samplingRateMilliHz,
+                            symmetric = latestSymmetric,
+                            circularSmoothing = currentStyle == VisualizerStyle.RING,
+                            barCenterSymmetric = currentStyle == VisualizerStyle.BARS,
+                            analyzer = analyzer,
+                            dbTracker = dbTracker
+                        )
+                    }
+                }
+            }
+
             val useDemo = previewDemoFallback &&
                 (!hasPermission || VisualizerSpectrumMath.isEffectivelySilent(liveTarget, 0.01f))
             val nextTarget = if (useDemo) {
@@ -177,7 +240,7 @@ fun rememberAudioVisualizerLevels(
                     barCount = safeCount,
                     phaseRad = phase,
                     symmetric = latestSymmetric,
-                    circular = latestStyle == VisualizerStyle.RING
+                    circular = currentStyle == VisualizerStyle.RING
                 )
             } else {
                 liveTarget
@@ -187,15 +250,19 @@ fun rememberAudioVisualizerLevels(
             val smoothed = VisualizerSpectrumMath.smoothLevels(
                 previous = prev,
                 target = nextTarget,
-                attack = 0.80f,
-                decay = 0.14f
+                attack = 0.78f,
+                decay = 0.16f
             )
             val bothSilent = VisualizerSpectrumMath.isEffectivelySilent(prev, 0.001f) &&
                 VisualizerSpectrumMath.isEffectivelySilent(smoothed, 0.001f)
             if (!bothSilent) {
+                silentStreak = 0
                 displayedState.value = smoothed
+                delay(16L)
+            } else {
+                silentStreak++
+                delay(if (silentStreak >= 15) 120L else 16L)
             }
-            delay(16L)
         }
     }
 
