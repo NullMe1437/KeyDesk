@@ -5,11 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.keydesk.launcher.KeyDeskApp
+import com.keydesk.launcher.data.AppThemeMode
 import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.domain.LauncherStateController
 import com.keydesk.launcher.shizuku.ClearRecentsResult
@@ -49,11 +52,24 @@ class SettingsActivity : ComponentActivity() {
         val inventoryRepo = app.appInventoryRepository
 
         setContent {
-            val darkTheme = isSystemInDarkTheme()
+            val settings by settingsRepo.settings.collectAsState()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (settings.appThemeMode) {
+                AppThemeMode.SYSTEM -> systemDark
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+            LaunchedEffect(darkTheme) {
+                val barStyle = if (darkTheme) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
             val colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()
 
             MaterialTheme(colorScheme = colorScheme) {
-                val settings by settingsRepo.settings.collectAsState()
                 val scope = rememberCoroutineScope()
                 val lifecycleOwner = LocalLifecycleOwner.current
 

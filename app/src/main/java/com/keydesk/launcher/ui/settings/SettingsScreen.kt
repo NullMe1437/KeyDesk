@@ -76,14 +76,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.keydesk.launcher.data.AppThemeMode
 import com.keydesk.launcher.data.BindingTarget
 import com.keydesk.launcher.data.ColorToneMode
+import com.keydesk.launcher.data.DesktopTextConfig
 import com.keydesk.launcher.data.FunctionBarPosition
 import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.data.KeyBinding
 import com.keydesk.launcher.data.KeyDeskSettings
 import com.keydesk.launcher.data.KeyboardStylePreset
 import com.keydesk.launcher.data.SystemActionId
+import com.keydesk.launcher.data.TextOrientation
 import com.keydesk.launcher.data.TriggerType
 import com.keydesk.launcher.data.displayLabel
 import com.keydesk.launcher.data.displayTitle
@@ -265,6 +268,33 @@ private fun ControlTab(
                     text = "1. 先在「键位表」绑定常用应用（如微信 v1/v2、清后台 ht）\n2. 在「外观」实时预览并调整透明度与键盘位置\n3. 打开下方「桌面模式总开关」并设为默认桌面即可使用",
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+        }
+
+        // App Theme Mode (Dark / Light / System) Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("界面主题（黑夜模式）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                FlowRowCompact {
+                    FilterChip(
+                        selected = settings.appThemeMode == AppThemeMode.SYSTEM,
+                        onClick = { onUpdateSettings { it.copy(appThemeMode = AppThemeMode.SYSTEM) } },
+                        label = { Text("跟随系统") }
+                    )
+                    FilterChip(
+                        selected = settings.appThemeMode == AppThemeMode.LIGHT,
+                        onClick = { onUpdateSettings { it.copy(appThemeMode = AppThemeMode.LIGHT) } },
+                        label = { Text("浅色模式") }
+                    )
+                    FilterChip(
+                        selected = settings.appThemeMode == AppThemeMode.DARK,
+                        onClick = { onUpdateSettings { it.copy(appThemeMode = AppThemeMode.DARK) } },
+                        label = { Text("深色模式") }
+                    )
+                }
             }
         }
 
@@ -983,12 +1013,22 @@ private fun AppearanceTab(
                 SettingSlider("字符透明度", appearance.keyTextAlpha, 0.15f..1f, "${(appearance.keyTextAlpha * 100).roundToInt()}%") { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(keyTextAlpha = v)) }
                 }
+                SettingSlider("字符大小缩放", appearance.keyFontScale, 0.70f..1.40f, "${(appearance.keyFontScale * 100).roundToInt()}%") { v ->
+                    onUpdateSettings { it.copy(appearance = it.appearance.copy(keyFontScale = v)) }
+                }
                 SettingSlider("键盘宽度", appearance.widthFraction, 0.60f..1f, "${(appearance.widthFraction * 100).roundToInt()}%") { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(widthFraction = v)) }
                 }
                 SettingSlider("按键高度", appearance.keyHeightDp, 32f..64f, "${appearance.keyHeightDp.roundToInt()} dp") { v ->
                     onUpdateSettings { it.copy(appearance = it.appearance.copy(keyHeightDp = v)) }
                 }
+                Text("键盘字体（含开源花体）", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                FontFamilyPicker(
+                    selected = appearance.keyFontId,
+                    onSelect = { fontId ->
+                        onUpdateSettings { it.copy(appearance = it.appearance.copy(keyFontId = fontId)) }
+                    }
+                )
             }
         }
 
@@ -1018,14 +1058,42 @@ private fun AppearanceTab(
                             onClick = {
                                 onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.TOP)) }
                             },
-                            label = { Text("放在键盘最上方") }
+                            label = { Text("顶部") }
+                        )
+                        FilterChip(
+                            selected = appearance.functionBarPosition == FunctionBarPosition.BOTTOM,
+                            onClick = {
+                                onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.BOTTOM)) }
+                            },
+                            label = { Text("底部") }
                         )
                         FilterChip(
                             selected = appearance.functionBarPosition == FunctionBarPosition.LEFT,
                             onClick = {
                                 onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.LEFT)) }
                             },
-                            label = { Text("放在键盘最左侧") }
+                            label = { Text("左侧") }
+                        )
+                        FilterChip(
+                            selected = appearance.functionBarPosition == FunctionBarPosition.RIGHT,
+                            onClick = {
+                                onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.RIGHT)) }
+                            },
+                            label = { Text("右侧") }
+                        )
+                        FilterChip(
+                            selected = appearance.functionBarPosition == FunctionBarPosition.SPLIT_SIDES,
+                            onClick = {
+                                onUpdateSettings { it.copy(appearance = it.appearance.copy(functionBarPosition = FunctionBarPosition.SPLIT_SIDES)) }
+                            },
+                            label = { Text("左右平分") }
+                        )
+                    }
+                    if (appearance.functionBarPosition == FunctionBarPosition.SPLIT_SIDES) {
+                        Text(
+                            text = "提示：左右平分时单键较窄，建议将键盘宽度调至 95%～100%。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     SettingSlider(
@@ -1138,6 +1206,137 @@ private fun AppearanceTab(
                             onUpdateSettings { it.copy(appearance = it.appearance.copy(hapticFeedbackEnabled = checked)) }
                         }
                     )
+                }
+            }
+        }
+
+        // Optional Desktop Text Box Card
+        DesktopTextSettingsCard(
+            textConfig = settings.desktopText,
+            onOpenLivePreview = onOpenLivePreview,
+            onUpdateDesktopText = { transform ->
+                onUpdateSettings { it.copy(desktopText = transform(it.desktopText)) }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DesktopTextSettingsCard(
+    textConfig: DesktopTextConfig,
+    onOpenLivePreview: () -> Unit,
+    onUpdateDesktopText: ((DesktopTextConfig) -> DesktopTextConfig) -> Unit
+) {
+    var hexInput by remember(textConfig.customColorHex) { mutableStateOf(textConfig.customColorHex) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("桌面文本框（可选）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "在壁纸上展示自定义座右铭或装饰文字，支持横排与竖排",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = textConfig.enabled,
+                    onCheckedChange = { checked ->
+                        onUpdateDesktopText { it.copy(enabled = checked) }
+                    }
+                )
+            }
+
+            if (textConfig.enabled) {
+                OutlinedTextField(
+                    value = textConfig.text,
+                    onValueChange = { txt -> onUpdateDesktopText { it.copy(text = txt.take(120)) } },
+                    label = { Text("展示文本（换行可分列显示）") },
+                    placeholder = { Text("例如：清风徐来") },
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text("排列方向", style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = textConfig.orientation == TextOrientation.HORIZONTAL,
+                        onClick = { onUpdateDesktopText { it.copy(orientation = TextOrientation.HORIZONTAL) } },
+                        label = { Text("横向") }
+                    )
+                    FilterChip(
+                        selected = textConfig.orientation == TextOrientation.VERTICAL_RTL,
+                        onClick = { onUpdateDesktopText { it.copy(orientation = TextOrientation.VERTICAL_RTL) } },
+                        label = { Text("竖排 (右→左)") }
+                    )
+                    FilterChip(
+                        selected = textConfig.orientation == TextOrientation.VERTICAL_LTR,
+                        onClick = { onUpdateDesktopText { it.copy(orientation = TextOrientation.VERTICAL_LTR) } },
+                        label = { Text("竖排 (左→右)") }
+                    )
+                }
+
+                Text("文本字体", style = MaterialTheme.typography.bodyMedium)
+                FontFamilyPicker(
+                    selected = textConfig.fontId,
+                    onSelect = { fontId -> onUpdateDesktopText { it.copy(fontId = fontId) } }
+                )
+
+                SettingSlider("文本字号", textConfig.fontSizeSp, 10f..48f, "${textConfig.fontSizeSp.roundToInt()} sp") { v ->
+                    onUpdateDesktopText { it.copy(fontSizeSp = v) }
+                }
+                SettingSlider("文本透明度", textConfig.textAlpha, 0.15f..1f, "${(textConfig.textAlpha * 100).roundToInt()}%") { v ->
+                    onUpdateDesktopText { it.copy(textAlpha = v) }
+                }
+                SettingSlider("字符间距", textConfig.letterSpacingSp, 0f..10f, "${textConfig.letterSpacingSp.roundToInt()} sp") { v ->
+                    onUpdateDesktopText { it.copy(letterSpacingSp = v) }
+                }
+
+                Text("文本颜色", style = MaterialTheme.typography.bodyMedium)
+                FilterChip(
+                    selected = textConfig.customColorHex.isBlank(),
+                    onClick = { onUpdateDesktopText { it.copy(customColorHex = "") } },
+                    label = { Text("跟随壁纸明暗") }
+                )
+                ColorSwatchRow(
+                    selectedHex = textConfig.customColorHex,
+                    onSelectHex = { hex -> onUpdateDesktopText { it.copy(customColorHex = hex) } }
+                )
+                HexInputRow(
+                    value = hexInput,
+                    placeholder = "自定义色码，如 #FFFFFF",
+                    onValueChange = { hexInput = it },
+                    onApply = { hex -> onUpdateDesktopText { it.copy(customColorHex = hex) } }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("随键盘待机一起淡化")
+                    Switch(
+                        checked = textConfig.followIdleDimming,
+                        onCheckedChange = { checked ->
+                            onUpdateDesktopText { it.copy(followIdleDimming = checked) }
+                        }
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onOpenLivePreview,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("去真实壁纸预览页拖拽定位")
                 }
             }
         }

@@ -52,19 +52,35 @@ class SettingsSerializationTest {
                 stylePreset = KeyboardStylePreset.FRAMELESS_SHADOW,
                 keyBgAlpha = 0f,
                 keyBorderAlpha = 0f,
-                functionBarPosition = FunctionBarPosition.LEFT,
+                functionBarPosition = FunctionBarPosition.SPLIT_SIDES,
                 functionKeyCount = 6,
                 idleDimmingEnabled = true,
                 idleAlpha = 0.18f,
                 customMainTextColorHex = "#FEF3C7",
                 functionColorMode = FunctionColorMode.CUSTOM,
-                customFunctionColorHex = "#7DD3FC"
+                customFunctionColorHex = "#7DD3FC",
+                keyFontId = KeyFontId.GREAT_VIBES,
+                keyFontScale = 1.15f
             ),
             bufferTimeoutMs = 3500L,
             rebootAutoRestoreEnabled = true,
             escapeHoldSeconds = 6,
             lastEnabledBootCount = 42,
             swipeUpAppDrawerEnabled = true,
+            appThemeMode = AppThemeMode.DARK,
+            desktopText = DesktopTextConfig(
+                enabled = true,
+                text = "清风徐来",
+                orientation = TextOrientation.VERTICAL_RTL,
+                fontId = KeyFontId.SYSTEM_SERIF,
+                fontSizeSp = 22f,
+                textAlpha = 0.85f,
+                customColorHex = "#F8FAFC",
+                letterSpacingSp = 3f,
+                offsetXFraction = 0.25f,
+                offsetYFraction = -0.20f,
+                followIdleDimming = true
+            ),
             recentsProtectedPackages = listOf("com.tencent.mm", "com.tencent.tim")
         )
 
@@ -79,6 +95,12 @@ class SettingsSerializationTest {
         assertEquals("#FEF3C7", decoded.appearance.customMainTextColorHex)
         assertEquals(FunctionColorMode.CUSTOM, decoded.appearance.functionColorMode)
         assertEquals("#7DD3FC", decoded.appearance.customFunctionColorHex)
+        assertEquals(FunctionBarPosition.SPLIT_SIDES, decoded.appearance.functionBarPosition)
+        assertEquals(KeyFontId.GREAT_VIBES, decoded.appearance.keyFontId)
+        assertEquals(1.15f, decoded.appearance.keyFontScale, 0.001f)
+        assertEquals(AppThemeMode.DARK, decoded.appThemeMode)
+        assertTrue(decoded.desktopText.enabled)
+        assertEquals(TextOrientation.VERTICAL_RTL, decoded.desktopText.orientation)
     }
 
     @Test
@@ -98,5 +120,9 @@ class SettingsSerializationTest {
         assertEquals("", decoded.appearance.customMainTextColorHex)
         assertEquals(FunctionColorMode.AUTO_ACCENT, decoded.appearance.functionColorMode)
         assertEquals("#6EE7B7", decoded.appearance.customFunctionColorHex)
+        assertEquals(KeyFontId.SYSTEM_SANS, decoded.appearance.keyFontId)
+        assertEquals(1.0f, decoded.appearance.keyFontScale, 0.001f)
+        assertEquals(AppThemeMode.SYSTEM, decoded.appThemeMode)
+        assertEquals(false, decoded.desktopText.enabled)
     }
 }

@@ -50,8 +50,57 @@ enum class KeyboardStylePreset {
 @Serializable
 enum class FunctionBarPosition {
     TOP,
-    LEFT
+    BOTTOM,
+    LEFT,
+    RIGHT,
+    SPLIT_SIDES
 }
+
+@Serializable
+enum class AppThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK
+}
+
+@Serializable
+enum class KeyFontId {
+    SYSTEM_SANS,
+    SYSTEM_MONO,
+    SYSTEM_SERIF,
+    JETBRAINS_MONO,
+    ORBITRON,
+    AUDIOWIDE,
+    CINZEL,
+    FREDOKA,
+    DANCING_SCRIPT,
+    PACIFICO,
+    GREAT_VIBES,
+    UNIFRAKTUR,
+    SILKSCREEN
+}
+
+@Serializable
+enum class TextOrientation {
+    HORIZONTAL,
+    VERTICAL_RTL,
+    VERTICAL_LTR
+}
+
+@Serializable
+data class DesktopTextConfig(
+    val enabled: Boolean = false,
+    val text: String = "",
+    val orientation: TextOrientation = TextOrientation.HORIZONTAL,
+    val fontId: KeyFontId = KeyFontId.SYSTEM_SANS,
+    val fontSizeSp: Float = 18f,
+    val textAlpha: Float = 0.88f,
+    val customColorHex: String = "",
+    val letterSpacingSp: Float = 1.5f,
+    val offsetXFraction: Float = 0f,
+    val offsetYFraction: Float = -0.32f,
+    val followIdleDimming: Boolean = false
+)
 
 @Serializable
 enum class ColorToneMode {
@@ -89,6 +138,8 @@ data class KeyboardAppearanceConfig(
     val customMainTextColorHex: String = "",
     val functionColorMode: FunctionColorMode = FunctionColorMode.AUTO_ACCENT,
     val customFunctionColorHex: String = "#6EE7B7",
+    val keyFontId: KeyFontId = KeyFontId.SYSTEM_SANS,
+    val keyFontScale: Float = 1.0f,
     val hapticFeedbackEnabled: Boolean = true
 )
 
@@ -101,6 +152,8 @@ data class KeyDeskSettings(
     val escapeHoldSeconds: Int = 5,
     val lastEnabledBootCount: Int = -1,
     val swipeUpAppDrawerEnabled: Boolean = false,
+    val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val desktopText: DesktopTextConfig = DesktopTextConfig(),
     val recentsProtectedPackages: List<String> = listOf(
         "com.tencent.mm",
         "com.tencent.tim"

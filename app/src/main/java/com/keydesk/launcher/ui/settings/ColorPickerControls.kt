@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilterChip
@@ -37,8 +38,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.keydesk.launcher.data.FunctionColorMode
+import com.keydesk.launcher.data.KeyFontId
 import com.keydesk.launcher.data.KeyboardAppearanceConfig
 import com.keydesk.launcher.domain.ColorHexHelper
+import com.keydesk.launcher.ui.theme.KeyFontRegistry
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -156,7 +159,62 @@ fun KeyboardColorControls(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColorSwatchRow(
+fun FontFamilyPicker(
+    selected: KeyFontId,
+    onSelect: (KeyFontId) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        KeyFontRegistry.options.forEach { option ->
+            val isSelected = option.id == selected
+            val borderColor = if (isSelected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+            }
+            val bgColor = if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f)
+            }
+
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(bgColor)
+                    .border(if (isSelected) 1.5.dp else 0.8.dp, borderColor, RoundedCornerShape(10.dp))
+                    .clickable { onSelect(option.id) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = option.previewSample,
+                    fontFamily = option.family,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = option.label,
+                    fontSize = 10.sp,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ColorSwatchRow(
     selectedHex: String,
     onSelectHex: (String) -> Unit
 ) {
@@ -202,7 +260,7 @@ private fun ColorSwatchRow(
 }
 
 @Composable
-private fun HexInputRow(
+internal fun HexInputRow(
     value: String,
     placeholder: String,
     onValueChange: (String) -> Unit,

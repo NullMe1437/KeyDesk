@@ -85,7 +85,20 @@ class SettingsRepository(context: Context) {
                     },
                     customFunctionColorHex = ColorHexHelper.normalizeHexOrNull(
                         decoded.appearance.customFunctionColorHex
-                    ) ?: "#6EE7B7"
+                    ) ?: "#6EE7B7",
+                    keyFontScale = decoded.appearance.keyFontScale.coerceIn(0.70f, 1.40f)
+                ),
+                desktopText = decoded.desktopText.copy(
+                    fontSizeSp = decoded.desktopText.fontSizeSp.coerceIn(10f, 48f),
+                    textAlpha = decoded.desktopText.textAlpha.coerceIn(0.15f, 1f),
+                    letterSpacingSp = decoded.desktopText.letterSpacingSp.coerceIn(0f, 10f),
+                    offsetXFraction = decoded.desktopText.offsetXFraction.coerceIn(-0.45f, 0.45f),
+                    offsetYFraction = decoded.desktopText.offsetYFraction.coerceIn(-0.45f, 0.45f),
+                    customColorHex = if (decoded.desktopText.customColorHex.isBlank()) {
+                        ""
+                    } else {
+                        ColorHexHelper.normalizeHexOrNull(decoded.desktopText.customColorHex) ?: ""
+                    }
                 )
             )
             updateSettings { sanitized }

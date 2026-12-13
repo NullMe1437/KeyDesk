@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,6 +102,7 @@ class HomeActivity : ComponentActivity() {
             var drawerVisible by remember { mutableStateOf(false) }
             var drawerApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
             var drawerLoading by remember { mutableStateOf(false) }
+            var keyboardIdleAlpha by remember { mutableFloatStateOf(1f) }
 
             fun showStatus(msg: String) {
                 statusMessage = msg
@@ -271,6 +273,20 @@ class HomeActivity : ComponentActivity() {
                     )
                 }
 
+                // Desktop optional text box (non-touch-blocking)
+                if (settings.desktopText.enabled && settings.desktopText.text.isNotBlank()) {
+                    val textAlignment = BiasAlignment(
+                        horizontalBias = (settings.desktopText.offsetXFraction * 2f).coerceIn(-1f, 1f),
+                        verticalBias = (settings.desktopText.offsetYFraction * 2f).coerceIn(-1f, 1f)
+                    )
+                    DesktopTextWidget(
+                        config = settings.desktopText,
+                        palette = palette,
+                        idleDimMultiplier = keyboardIdleAlpha,
+                        modifier = Modifier.align(textAlignment)
+                    )
+                }
+
                 // Floating status toast pill at top
                 AnimatedVisibility(
                     visible = statusMessage != null && !drawerVisible,
@@ -327,7 +343,8 @@ class HomeActivity : ComponentActivity() {
                             LauncherStateController.disableDesktopMode(this@HomeActivity, settingsRepo)
                             LauncherStateController.returnToSystemHome(this@HomeActivity)
                             finish()
-                        }
+                        },
+                        onIdleAlphaChanged = { alpha -> keyboardIdleAlpha = alpha }
                     )
                 }
 
@@ -338,6 +355,7 @@ class HomeActivity : ComponentActivity() {
                     loading = drawerLoading,
                     bindings = settings.bindings,
                     palette = palette,
+                    appThemeMode = settings.appThemeMode,
                     onRefresh = { refreshDrawerApps() },
                     onLaunchApp = { appItem ->
                         drawerVisible = false

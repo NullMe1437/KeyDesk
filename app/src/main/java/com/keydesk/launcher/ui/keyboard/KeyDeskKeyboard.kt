@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.keydesk.launcher.data.FunctionBarPosition
 import com.keydesk.launcher.data.KeyBinding
 import com.keydesk.launcher.data.KeyboardAppearanceConfig
+import com.keydesk.launcher.ui.theme.KeyFontRegistry
 import com.keydesk.launcher.ui.theme.ResolvedKeyPalette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -80,7 +82,8 @@ fun KeyDeskKeyboard(
     onEnter: () -> Unit,
     onOpenSettings: () -> Unit,
     onEmergencyEscape: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onIdleAlphaChanged: ((Float) -> Unit)? = null
 ) {
     val view = LocalView.current
     var lastInteractionMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -136,6 +139,13 @@ fun KeyDeskKeyboard(
         label = "keyboardIdleAlpha"
     )
 
+    LaunchedEffect(keyboardAlpha) {
+        onIdleAlphaChanged?.invoke(keyboardAlpha)
+    }
+
+    val fontFamily = remember(config.keyFontId) { KeyFontRegistry.resolve(config.keyFontId) }
+    val fontScale = config.keyFontScale.coerceIn(0.70f, 1.40f)
+
     val fnLabelMap = remember(bindings) {
         bindings
             .filter { it.keyCode.startsWith("f", ignoreCase = true) }
@@ -184,6 +194,7 @@ fun KeyDeskKeyboard(
             BufferIndicatorPill(
                 bufferedChar = lastDisplayChar,
                 bufferTimeoutMs = bufferTimeoutMs,
+                fontFamily = fontFamily,
                 palette = palette
             )
         }
@@ -193,11 +204,13 @@ fun KeyDeskKeyboard(
         val keyGap = 5.dp
 
         if (config.showFunctionBar && config.functionBarPosition == FunctionBarPosition.TOP) {
-            FunctionTopBar(
+            FunctionHorizontalBar(
                 count = fnCount,
                 fnLabelMap = fnLabelMap,
                 config = config,
                 palette = palette,
+                fontFamily = fontFamily,
+                fontScale = fontScale,
                 keyHeight = (config.keyHeightDp * 0.84f).coerceAtLeast(30f).dp,
                 keyGap = keyGap,
                 onWake = wakeUp,
@@ -212,11 +225,14 @@ fun KeyDeskKeyboard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (config.showFunctionBar && config.functionBarPosition == FunctionBarPosition.LEFT) {
-                FunctionLeftBar(
-                    count = fnCount,
+                FunctionVerticalBar(
+                    indices = (1..fnCount).toList(),
+                    compact = false,
                     fnLabelMap = fnLabelMap,
                     config = config,
                     palette = palette,
+                    fontFamily = fontFamily,
+                    fontScale = fontScale,
                     rowHeight = keyHeight,
                     keyGap = keyGap,
                     onWake = wakeUp,
@@ -224,6 +240,23 @@ fun KeyDeskKeyboard(
                     onFunctionKey = onFunctionKey
                 )
                 Spacer(modifier = Modifier.width(8.dp))
+            } else if (config.showFunctionBar && config.functionBarPosition == FunctionBarPosition.SPLIT_SIDES) {
+                val leftCount = (fnCount + 1) / 2
+                FunctionVerticalBar(
+                    indices = (1..leftCount).toList(),
+                    compact = true,
+                    fnLabelMap = fnLabelMap,
+                    config = config,
+                    palette = palette,
+                    fontFamily = fontFamily,
+                    fontScale = fontScale,
+                    rowHeight = keyHeight,
+                    keyGap = keyGap,
+                    onWake = wakeUp,
+                    onHaptic = performTapHaptic,
+                    onFunctionKey = onFunctionKey
+                )
+                Spacer(modifier = Modifier.width(5.dp))
             }
 
             // Main 4-row QWERTY + digits block
@@ -242,6 +275,8 @@ fun KeyDeskKeyboard(
                             isDigit = true,
                             config = config,
                             palette = palette,
+                            fontFamily = fontFamily,
+                            fontScale = fontScale,
                             height = (config.keyHeightDp * 0.90f).coerceAtLeast(32f).dp,
                             modifier = Modifier.weight(1f),
                             onWake = wakeUp,
@@ -265,6 +300,8 @@ fun KeyDeskKeyboard(
                             isDigit = false,
                             config = config,
                             palette = palette,
+                            fontFamily = fontFamily,
+                            fontScale = fontScale,
                             height = keyHeight,
                             modifier = Modifier.weight(1f),
                             onWake = wakeUp,
@@ -286,6 +323,8 @@ fun KeyDeskKeyboard(
                             isDigit = false,
                             config = config,
                             palette = palette,
+                            fontFamily = fontFamily,
+                            fontScale = fontScale,
                             height = keyHeight,
                             modifier = Modifier.weight(1f),
                             onWake = wakeUp,
@@ -321,6 +360,8 @@ fun KeyDeskKeyboard(
                             isDigit = false,
                             config = config,
                             palette = palette,
+                            fontFamily = fontFamily,
+                            fontScale = fontScale,
                             height = keyHeight,
                             modifier = Modifier.weight(1f),
                             onWake = wakeUp,
@@ -342,6 +383,60 @@ fun KeyDeskKeyboard(
                     )
                 }
             }
+
+            if (config.showFunctionBar && config.functionBarPosition == FunctionBarPosition.RIGHT) {
+                Spacer(modifier = Modifier.width(8.dp))
+                FunctionVerticalBar(
+                    indices = (1..fnCount).toList(),
+                    compact = false,
+                    fnLabelMap = fnLabelMap,
+                    config = config,
+                    palette = palette,
+                    fontFamily = fontFamily,
+                    fontScale = fontScale,
+                    rowHeight = keyHeight,
+                    keyGap = keyGap,
+                    onWake = wakeUp,
+                    onHaptic = performTapHaptic,
+                    onFunctionKey = onFunctionKey
+                )
+            } else if (config.showFunctionBar && config.functionBarPosition == FunctionBarPosition.SPLIT_SIDES) {
+                val leftCount = (fnCount + 1) / 2
+                if (fnCount > leftCount) {
+                    Spacer(modifier = Modifier.width(5.dp))
+                    FunctionVerticalBar(
+                        indices = ((leftCount + 1)..fnCount).toList(),
+                        compact = true,
+                        fnLabelMap = fnLabelMap,
+                        config = config,
+                        palette = palette,
+                        fontFamily = fontFamily,
+                        fontScale = fontScale,
+                        rowHeight = keyHeight,
+                        keyGap = keyGap,
+                        onWake = wakeUp,
+                        onHaptic = performTapHaptic,
+                        onFunctionKey = onFunctionKey
+                    )
+                }
+            }
+        }
+
+        if (config.showFunctionBar && config.functionBarPosition == FunctionBarPosition.BOTTOM) {
+            Spacer(modifier = Modifier.height(10.dp))
+            FunctionHorizontalBar(
+                count = fnCount,
+                fnLabelMap = fnLabelMap,
+                config = config,
+                palette = palette,
+                fontFamily = fontFamily,
+                fontScale = fontScale,
+                keyHeight = (config.keyHeightDp * 0.84f).coerceAtLeast(30f).dp,
+                keyGap = keyGap,
+                onWake = wakeUp,
+                onHaptic = performTapHaptic,
+                onFunctionKey = onFunctionKey
+            )
         }
     }
 }
@@ -350,6 +445,7 @@ fun KeyDeskKeyboard(
 private fun BufferIndicatorPill(
     bufferedChar: Char,
     bufferTimeoutMs: Long,
+    fontFamily: FontFamily,
     palette: ResolvedKeyPalette
 ) {
     var progress by remember(bufferedChar) { mutableFloatStateOf(1f) }
@@ -375,6 +471,7 @@ private fun BufferIndicatorPill(
             text = "${bufferedChar.uppercaseChar()} _",
             color = palette.pillTextColor,
             fontSize = 15.sp,
+            fontFamily = fontFamily,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 2.sp
         )
@@ -397,11 +494,13 @@ private fun BufferIndicatorPill(
 }
 
 @Composable
-private fun FunctionTopBar(
+private fun FunctionHorizontalBar(
     count: Int,
     fnLabelMap: Map<String, String>,
     config: KeyboardAppearanceConfig,
     palette: ResolvedKeyPalette,
+    fontFamily: FontFamily,
+    fontScale: Float,
     keyHeight: Dp,
     keyGap: Dp,
     onWake: () -> Unit,
@@ -423,6 +522,8 @@ private fun FunctionTopBar(
                     label = custom.ifEmpty { "F$i" },
                     config = config,
                     palette = palette,
+                    fontFamily = fontFamily,
+                    fontScale = fontScale,
                     height = keyHeight,
                     modifier = Modifier.weight(1f),
                     onWake = onWake,
@@ -442,6 +543,8 @@ private fun FunctionTopBar(
                         label = custom.ifEmpty { "F$i" },
                         config = config,
                         palette = palette,
+                        fontFamily = fontFamily,
+                        fontScale = fontScale,
                         height = keyHeight,
                         modifier = Modifier.weight(1f),
                         onWake = onWake,
@@ -455,22 +558,30 @@ private fun FunctionTopBar(
 }
 
 @Composable
-private fun FunctionLeftBar(
-    count: Int,
+private fun FunctionVerticalBar(
+    indices: List<Int>,
+    compact: Boolean,
     fnLabelMap: Map<String, String>,
     config: KeyboardAppearanceConfig,
     palette: ResolvedKeyPalette,
+    fontFamily: FontFamily,
+    fontScale: Float,
     rowHeight: Dp,
     keyGap: Dp,
     onWake: () -> Unit,
     onHaptic: () -> Unit,
     onFunctionKey: (Int) -> Unit
 ) {
-    val columns = if (count <= 4) 1 else 2
-    val rows = ceil(count / columns.toFloat()).toInt().coerceAtLeast(1)
+    val columns = if (indices.size <= 4) 1 else 2
+    val rows = ceil(indices.size / columns.toFloat()).toInt().coerceAtLeast(1)
     val totalHeight = (rowHeight * 4) + (keyGap * 3) + 2.dp
     val itemHeight = ((totalHeight - keyGap * (rows - 1)) / rows).coerceAtLeast(30.dp)
-    val colWidth = if (columns == 1) 42.dp else 78.dp
+    val colWidth = when {
+        compact && columns == 1 -> 34.dp
+        compact && columns == 2 -> 64.dp
+        columns == 1 -> 42.dp
+        else -> 78.dp
+    }
 
     Column(
         modifier = Modifier.width(colWidth),
@@ -482,13 +593,16 @@ private fun FunctionLeftBar(
                 horizontalArrangement = Arrangement.spacedBy(keyGap)
             ) {
                 for (c in 0 until columns) {
-                    val index = r * columns + c + 1
-                    if (index <= count) {
+                    val pos = r * columns + c
+                    if (pos < indices.size) {
+                        val index = indices[pos]
                         val custom = fnLabelMap["f$index"].orEmpty()
                         FunctionKeyCap(
                             label = custom.ifEmpty { "F$index" },
                             config = config,
                             palette = palette,
+                            fontFamily = fontFamily,
+                            fontScale = fontScale,
                             height = itemHeight,
                             modifier = Modifier.weight(1f),
                             onWake = onWake,
@@ -509,6 +623,8 @@ private fun FunctionKeyCap(
     label: String,
     config: KeyboardAppearanceConfig,
     palette: ResolvedKeyPalette,
+    fontFamily: FontFamily,
+    fontScale: Float,
     height: Dp,
     modifier: Modifier = Modifier,
     onWake: () -> Unit,
@@ -557,7 +673,8 @@ private fun FunctionKeyCap(
         Text(
             text = label,
             color = palette.accentColor.copy(alpha = config.keyTextAlpha),
-            fontSize = 12.sp,
+            fontSize = (12f * fontScale).coerceIn(9f, 18f).sp,
+            fontFamily = fontFamily,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Clip,
@@ -578,6 +695,8 @@ private fun StandardKeyCap(
     isDigit: Boolean,
     config: KeyboardAppearanceConfig,
     palette: ResolvedKeyPalette,
+    fontFamily: FontFamily,
+    fontScale: Float,
     height: Dp,
     modifier: Modifier = Modifier,
     onWake: () -> Unit,
@@ -621,7 +740,8 @@ private fun StandardKeyCap(
         Text(
             text = label,
             color = if (isDigit) palette.secondaryTextColor else palette.textColor,
-            fontSize = if (isDigit) 15.sp else 17.sp,
+            fontSize = ((if (isDigit) 15f else 17f) * fontScale).sp,
+            fontFamily = fontFamily,
             fontWeight = if (isDigit) FontWeight.Normal else FontWeight.Medium,
             maxLines = 1,
             style = TextStyle(

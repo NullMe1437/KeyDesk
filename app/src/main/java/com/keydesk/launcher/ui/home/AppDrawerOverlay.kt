@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.keydesk.launcher.data.AppThemeMode
 import com.keydesk.launcher.data.BindingTarget
 import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.data.KeyBinding
@@ -76,6 +78,7 @@ fun AppDrawerOverlay(
     loading: Boolean,
     bindings: List<KeyBinding>,
     palette: ResolvedKeyPalette,
+    appThemeMode: AppThemeMode,
     onRefresh: () -> Unit,
     onLaunchApp: (InstalledAppItem) -> Unit,
     onOpenSettings: () -> Unit,
@@ -86,11 +89,16 @@ fun AppDrawerOverlay(
         enter = slideInVertically(animationSpec = tween(180)) { it / 3 } + fadeIn(tween(160)),
         exit = slideOutVertically(animationSpec = tween(150)) { it / 3 } + fadeOut(tween(140))
     ) {
-        val colorScheme = if (palette.isDarkText) lightColorScheme() else darkColorScheme()
-        val surfaceColor = if (palette.isDarkText) {
-            Color(0xF0F8FAFC)
-        } else {
+        val useDarkSurface = when (appThemeMode) {
+            AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+            AppThemeMode.LIGHT -> false
+            AppThemeMode.DARK -> true
+        }
+        val colorScheme = if (useDarkSurface) darkColorScheme() else lightColorScheme()
+        val surfaceColor = if (useDarkSurface) {
             Color(0xE80F172A)
+        } else {
+            Color(0xF0F8FAFC)
         }
         val dismissThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
         var search by remember { mutableStateOf("") }
