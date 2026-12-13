@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,9 +31,12 @@ fun DesktopTextWidget(
     config: DesktopTextConfig,
     palette: ResolvedKeyPalette,
     idleDimMultiplier: Float = 1f,
+    customFontRevision: Long = 0L,
     modifier: Modifier = Modifier
 ) {
     if (!config.enabled || config.text.isBlank()) return
+
+    val context = LocalContext.current
 
     val customArgb = remember(config.customColorHex) {
         ColorHexHelper.parseArgbOrNull(config.customColorHex)
@@ -52,7 +56,9 @@ fun DesktopTextWidget(
 
     val effectiveAlpha = (config.textAlpha * if (config.followIdleDimming) idleDimMultiplier else 1f)
         .coerceIn(0.05f, 1f)
-    val fontFamily = remember(config.fontId) { KeyFontRegistry.resolve(config.fontId) }
+    val fontFamily = remember(config.fontId, customFontRevision) {
+        KeyFontRegistry.resolve(context, config.fontId, customFontRevision)
+    }
 
     val textStyle = TextStyle(
         color = baseColor.copy(alpha = effectiveAlpha),

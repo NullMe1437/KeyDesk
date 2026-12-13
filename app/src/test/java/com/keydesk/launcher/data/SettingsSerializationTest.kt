@@ -81,6 +81,21 @@ class SettingsSerializationTest {
                 offsetYFraction = -0.20f,
                 followIdleDimming = true
             ),
+            customFontFileName = "LXGWWenKai.ttf",
+            customFontRevision = 123456L,
+            audioVisualizer = AudioVisualizerConfig(
+                enabled = true,
+                style = VisualizerStyle.RING,
+                barCount = 36,
+                widthFraction = 0.85f,
+                heightDp = 140f,
+                alpha = 0.82f,
+                sensitivity = 1.4f,
+                customColorHex = "#6EE7B7",
+                offsetXFraction = 0.1f,
+                offsetYFraction = -0.15f,
+                hideWhenSilent = false
+            ),
             recentsProtectedPackages = listOf("com.tencent.mm", "com.tencent.tim")
         )
 
@@ -101,6 +116,11 @@ class SettingsSerializationTest {
         assertEquals(AppThemeMode.DARK, decoded.appThemeMode)
         assertTrue(decoded.desktopText.enabled)
         assertEquals(TextOrientation.VERTICAL_RTL, decoded.desktopText.orientation)
+        assertEquals("LXGWWenKai.ttf", decoded.customFontFileName)
+        assertEquals(123456L, decoded.customFontRevision)
+        assertTrue(decoded.audioVisualizer.enabled)
+        assertEquals(VisualizerStyle.RING, decoded.audioVisualizer.style)
+        assertEquals(36, decoded.audioVisualizer.barCount)
     }
 
     @Test
@@ -124,5 +144,8 @@ class SettingsSerializationTest {
         assertEquals(1.0f, decoded.appearance.keyFontScale, 0.001f)
         assertEquals(AppThemeMode.SYSTEM, decoded.appThemeMode)
         assertEquals(false, decoded.desktopText.enabled)
+        assertEquals("", decoded.customFontFileName)
+        assertEquals(false, decoded.audioVisualizer.enabled)
+        assertEquals(VisualizerStyle.BARS, decoded.audioVisualizer.style)
     }
 }

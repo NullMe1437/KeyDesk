@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.keydesk.launcher.data.AppThemeMode
+import com.keydesk.launcher.data.AudioVisualizerConfig
 import com.keydesk.launcher.data.BindingTarget
 import com.keydesk.launcher.data.ColorToneMode
 import com.keydesk.launcher.data.DesktopTextConfig
@@ -88,6 +89,7 @@ import com.keydesk.launcher.data.KeyboardStylePreset
 import com.keydesk.launcher.data.SystemActionId
 import com.keydesk.launcher.data.TextOrientation
 import com.keydesk.launcher.data.TriggerType
+import com.keydesk.launcher.data.VisualizerStyle
 import com.keydesk.launcher.data.displayLabel
 import com.keydesk.launcher.data.displayTitle
 import com.keydesk.launcher.domain.KeyBindingValidator
@@ -111,6 +113,7 @@ fun SettingsScreen(
     desktopEnabled: Boolean,
     isDefaultHome: Boolean,
     shizukuStatus: ShizukuAvailability,
+    hasRecordAudioPermission: Boolean,
     snackbarMessage: String?,
     onConsumeSnackbar: () -> Unit,
     onToggleDesktopMode: (Boolean) -> Unit,
@@ -127,7 +130,10 @@ fun SettingsScreen(
     onExportConfigFile: () -> Unit,
     onImportConfigFile: () -> Unit,
     onExportConfigClipboard: () -> Unit,
-    onImportConfigClipboard: () -> Unit
+    onImportConfigClipboard: () -> Unit,
+    onImportCustomFont: () -> Unit,
+    onClearCustomFont: () -> Unit,
+    onToggleVisualizer: (Boolean) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -214,9 +220,13 @@ fun SettingsScreen(
 
                 SettingsTab.APPEARANCE -> AppearanceTab(
                     settings = settings,
+                    hasRecordAudioPermission = hasRecordAudioPermission,
                     onOpenLivePreview = onOpenLivePreview,
                     onApplyPreset = onApplyPreset,
-                    onUpdateSettings = onUpdateSettings
+                    onUpdateSettings = onUpdateSettings,
+                    onImportCustomFont = onImportCustomFont,
+                    onClearCustomFont = onClearCustomFont,
+                    onToggleVisualizer = onToggleVisualizer
                 )
 
                 SettingsTab.ALL_APPS -> AllAppsTab(
@@ -960,9 +970,13 @@ private fun BindKeyDialog(
 @Composable
 private fun AppearanceTab(
     settings: KeyDeskSettings,
+    hasRecordAudioPermission: Boolean,
     onOpenLivePreview: () -> Unit,
     onApplyPreset: (KeyboardStylePreset) -> Unit,
-    onUpdateSettings: ((KeyDeskSettings) -> KeyDeskSettings) -> Unit
+    onUpdateSettings: ((KeyDeskSettings) -> KeyDeskSettings) -> Unit,
+    onImportCustomFont: () -> Unit,
+    onClearCustomFont: () -> Unit,
+    onToggleVisualizer: (Boolean) -> Unit
 ) {
     val appearance = settings.appearance
 
@@ -1027,8 +1041,20 @@ private fun AppearanceTab(
                     selected = appearance.keyFontId,
                     onSelect = { fontId ->
                         onUpdateSettings { it.copy(appearance = it.appearance.copy(keyFontId = fontId)) }
-                    }
+                    },
+                    customFontFileName = settings.customFontFileName,
+                    customFontRevision = settings.customFontRevision
                 )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onImportCustomFont) {
+                        Text("导入本地字体 (.ttf / .otf)")
+                    }
+                    if (settings.customFontFileName.isNotBlank()) {
+                        TextButton(onClick = onClearCustomFont) {
+                            Text("清除「${settings.customFontFileName}」")
+                        }
+                    }
+                }
             }
         }
 
@@ -1213,9 +1239,24 @@ private fun AppearanceTab(
         // Optional Desktop Text Box Card
         DesktopTextSettingsCard(
             textConfig = settings.desktopText,
+            customFontFileName = settings.customFontFileName,
+            customFontRevision = settings.customFontRevision,
             onOpenLivePreview = onOpenLivePreview,
+            onImportCustomFont = onImportCustomFont,
+            onClearCustomFont = onClearCustomFont,
             onUpdateDesktopText = { transform ->
                 onUpdateSettings { it.copy(desktopText = transform(it.desktopText)) }
+            }
+        )
+
+        // Experimental Audio Visualizer Card
+        AudioVisualizerSettingsCard(
+            config = settings.audioVisualizer,
+            hasRecordAudioPermission = hasRecordAudioPermission,
+            onToggleEnabled = onToggleVisualizer,
+            onOpenLivePreview = onOpenLivePreview,
+            onUpdate = { transform ->
+                onUpdateSettings { it.copy(audioVisualizer = transform(it.audioVisualizer)) }
             }
         )
     }
@@ -1225,7 +1266,11 @@ private fun AppearanceTab(
 @Composable
 private fun DesktopTextSettingsCard(
     textConfig: DesktopTextConfig,
+    customFontFileName: String,
+    customFontRevision: Long,
     onOpenLivePreview: () -> Unit,
+    onImportCustomFont: () -> Unit,
+    onClearCustomFont: () -> Unit,
     onUpdateDesktopText: ((DesktopTextConfig) -> DesktopTextConfig) -> Unit
 ) {
     var hexInput by remember(textConfig.customColorHex) { mutableStateOf(textConfig.customColorHex) }
@@ -1288,7 +1333,24 @@ private fun DesktopTextSettingsCard(
                 Text("文本字体", style = MaterialTheme.typography.bodyMedium)
                 FontFamilyPicker(
                     selected = textConfig.fontId,
-                    onSelect = { fontId -> onUpdateDesktopText { it.copy(fontId = fontId) } }
+                    onSelect = { fontId -> onUpdateDesktopText { it.copy(fontId = fontId) } },
+                    customFontFileName = customFontFileName,
+                    customFontRevision = customFontRevision
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onImportCustomFont) {
+                        Text("导入本地字体 (.ttf / .otf)")
+                    }
+                    if (customFontFileName.isNotBlank()) {
+                        TextButton(onClick = onClearCustomFont) {
+                            Text("清除「$customFontFileName」")
+                        }
+                    }
+                }
+                Text(
+                    text = "导入的本地中文字体同样可在上方「键盘字体」中选用，无需存储权限。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 SettingSlider("文本字号", textConfig.fontSizeSp, 10f..48f, "${textConfig.fontSizeSp.roundToInt()} sp") { v ->
@@ -1329,6 +1391,133 @@ private fun DesktopTextSettingsCard(
                         onCheckedChange = { checked ->
                             onUpdateDesktopText { it.copy(followIdleDimming = checked) }
                         }
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onOpenLivePreview,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("去真实壁纸预览页拖拽定位")
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AudioVisualizerSettingsCard(
+    config: AudioVisualizerConfig,
+    hasRecordAudioPermission: Boolean,
+    onToggleEnabled: (Boolean) -> Unit,
+    onOpenLivePreview: () -> Unit,
+    onUpdate: ((AudioVisualizerConfig) -> AudioVisualizerConfig) -> Unit
+) {
+    var hexInput by remember(config.customColorHex) { mutableStateOf(config.customColorHex) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("桌面音乐频谱（实验性）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "需音频捕获（录音）权限；仅在桌面亮屏前台运行，切走或息屏立刻释放（0 后台耗电，0 联网）。受系统或蓝牙编码限制，不保证所有机型生效。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = config.enabled,
+                    onCheckedChange = onToggleEnabled
+                )
+            }
+
+            if (config.enabled) {
+                Text(
+                    text = if (hasRecordAudioPermission) {
+                        "权限状态：已授权音频捕获（仅桌面可见时运行）"
+                    } else {
+                        "权限状态：尚未授予录音权限，开启后需授权方可读取频谱"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (hasRecordAudioPermission) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
+                )
+
+                Text("频谱形态", style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = config.style == VisualizerStyle.BARS,
+                        onClick = { onUpdate { it.copy(style = VisualizerStyle.BARS) } },
+                        label = { Text("律动音频条") }
+                    )
+                    FilterChip(
+                        selected = config.style == VisualizerStyle.RING,
+                        onClick = { onUpdate { it.copy(style = VisualizerStyle.RING) } },
+                        label = { Text("环形音圈") }
+                    )
+                }
+
+                SettingSlider("频谱条数", config.barCount.toFloat(), 12f..64f, "${config.barCount} 条") { v ->
+                    onUpdate { it.copy(barCount = v.roundToInt().coerceIn(12, 64)) }
+                }
+                if (config.style == VisualizerStyle.BARS) {
+                    SettingSlider("频谱宽度", config.widthFraction, 0.30f..1f, "${(config.widthFraction * 100).roundToInt()}%") { v ->
+                        onUpdate { it.copy(widthFraction = v) }
+                    }
+                }
+                SettingSlider(
+                    title = if (config.style == VisualizerStyle.RING) "音圈直径" else "频谱高度",
+                    value = config.heightDp,
+                    range = 36f..220f,
+                    displayValue = "${config.heightDp.roundToInt()} dp"
+                ) { v ->
+                    onUpdate { it.copy(heightDp = v) }
+                }
+                SettingSlider("跳动灵敏度", config.sensitivity, 0.4f..2.5f, "${(config.sensitivity * 100).roundToInt()}%") { v ->
+                    onUpdate { it.copy(sensitivity = v) }
+                }
+                SettingSlider("透明度", config.alpha, 0.15f..1f, "${(config.alpha * 100).roundToInt()}%") { v ->
+                    onUpdate { it.copy(alpha = v) }
+                }
+
+                Text("频谱颜色", style = MaterialTheme.typography.bodyMedium)
+                FilterChip(
+                    selected = config.customColorHex.isBlank(),
+                    onClick = { onUpdate { it.copy(customColorHex = "") } },
+                    label = { Text("自动主题色") }
+                )
+                ColorSwatchRow(
+                    selectedHex = config.customColorHex,
+                    onSelectHex = { hex -> onUpdate { it.copy(customColorHex = hex) } }
+                )
+                HexInputRow(
+                    value = hexInput,
+                    placeholder = "自定义色码，如 #6EE7B7",
+                    onValueChange = { hexInput = it },
+                    onApply = { hex -> onUpdate { it.copy(customColorHex = hex) } }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("无音乐时自动隐藏")
+                    Switch(
+                        checked = config.hideWhenSilent,
+                        onCheckedChange = { checked -> onUpdate { it.copy(hideWhenSilent = checked) } }
                     )
                 }
 

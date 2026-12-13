@@ -1,5 +1,6 @@
 package com.keydesk.launcher.ui.settings
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -7,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,12 +35,16 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.keydesk.launcher.KeyDeskApp
 import com.keydesk.launcher.data.AppThemeMode
+import com.keydesk.launcher.data.CustomFontManager
 import com.keydesk.launcher.data.InstalledAppItem
+import com.keydesk.launcher.data.KeyFontId
 import com.keydesk.launcher.domain.LauncherStateController
 import com.keydesk.launcher.shizuku.ClearRecentsResult
 import com.keydesk.launcher.shizuku.ShizukuAvailability
 import com.keydesk.launcher.shizuku.ShizukuRecentsClient
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
 class SettingsActivity : ComponentActivity() {
@@ -84,12 +90,22 @@ class SettingsActivity : ComponentActivity() {
                 var shizukuStatus by remember {
                     mutableStateOf(ShizukuRecentsClient.getAvailability(this))
                 }
+                var hasRecordAudioPermission by remember {
+                    mutableStateOf(
+                        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+                            PackageManager.PERMISSION_GRANTED
+                    )
+                }
                 var snackbarMessage by remember { mutableStateOf<String?>(null) }
 
                 fun refreshSystemStates() {
                     desktopEnabled = LauncherStateController.isDesktopModeEnabled(this)
                     isDefaultHome = LauncherStateController.isCurrentlyDefaultHome(this)
                     shizukuStatus = ShizukuRecentsClient.getAvailability(this)
+                    hasRecordAudioPermission = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
                 }
 
                 val homeRoleLauncher = rememberLauncherForActivityResult(
@@ -130,6 +146,51 @@ class SettingsActivity : ComponentActivity() {
                         }.onFailure {
                             snackbarMessage = "配置文件格式无效，导入失败"
                         }
+                    }
+                }
+
+                val importCustomFontLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) {
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                CustomFontManager.importFromUri(this@SettingsActivity, uri)
+                            }
+                            result.onSuccess { fileName ->
+                                settingsRepo.updateSettings { current ->
+                                    current.copy(
+                                        customFontFileName = fileName,
+                                        customFontRevision = System.currentTimeMillis(),
+                                        desktopText = if (current.desktopText.enabled) {
+                                            current.desktopText.copy(fontId = KeyFontId.CUSTOM_LOCAL)
+                                        } else {
+                                            current.desktopText
+                                        }
+                                    )
+                                }
+                                snackbarMessage = "已导入字体：$fileName"
+                            }.onFailure { err ->
+                                snackbarMessage = "字体导入失败：${err.message ?: "格式不支持"}"
+                            }
+                        }
+                    }
+                }
+
+                val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission()
+                ) { granted ->
+                    hasRecordAudioPermission = granted
+                    if (granted) {
+                        settingsRepo.updateSettings {
+                            it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = true))
+                        }
+                        snackbarMessage = "已开启实验性音乐频谱组件"
+                    } else {
+                        settingsRepo.updateSettings {
+                            it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = false))
+                        }
+                        snackbarMessage = "需要音频捕获（录音）权限才能捕获频谱（仅桌面亮屏运行，不录音不联网）"
                     }
                 }
 
@@ -183,6 +244,7 @@ class SettingsActivity : ComponentActivity() {
                     desktopEnabled = desktopEnabled,
                     isDefaultHome = isDefaultHome,
                     shizukuStatus = shizukuStatus,
+                    hasRecordAudioPermission = hasRecordAudioPermission,
                     snackbarMessage = snackbarMessage,
                     onConsumeSnackbar = { snackbarMessage = null },
                     onToggleDesktopMode = { enable ->
@@ -300,6 +362,44 @@ class SettingsActivity : ComponentActivity() {
                                 .onFailure {
                                     snackbarMessage = "剪贴板配置格式无效，导入失败"
                                 }
+                        }
+                    },
+                    onImportCustomFont = {
+                        importCustomFontLauncher.launch(
+                            arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*")
+                        )
+                    },
+                    onClearCustomFont = {
+                        CustomFontManager.clearCustomFont(this)
+                        settingsRepo.updateSettings { current ->
+                            current.copy(
+                                customFontFileName = "",
+                                customFontRevision = System.currentTimeMillis(),
+                                appearance = if (current.appearance.keyFontId == KeyFontId.CUSTOM_LOCAL) {
+                                    current.appearance.copy(keyFontId = KeyFontId.SYSTEM_SANS)
+                                } else {
+                                    current.appearance
+                                },
+                                desktopText = if (current.desktopText.fontId == KeyFontId.CUSTOM_LOCAL) {
+                                    current.desktopText.copy(fontId = KeyFontId.SYSTEM_SANS)
+                                } else {
+                                    current.desktopText
+                                }
+                            )
+                        }
+                        snackbarMessage = "已清除自定义本地字体"
+                    },
+                    onToggleVisualizer = { enable ->
+                        if (!enable) {
+                            settingsRepo.updateSettings {
+                                it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = false))
+                            }
+                        } else if (hasRecordAudioPermission) {
+                            settingsRepo.updateSettings {
+                                it.copy(audioVisualizer = it.audioVisualizer.copy(enabled = true))
+                            }
+                        } else {
+                            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         }
                     }
                 )

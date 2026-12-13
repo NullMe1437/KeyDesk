@@ -57,6 +57,8 @@ import com.keydesk.launcher.shizuku.ShizukuRecentsClient
 import com.keydesk.launcher.ui.keyboard.KeyDeskKeyboard
 import com.keydesk.launcher.ui.settings.SettingsActivity
 import com.keydesk.launcher.ui.theme.rememberWallpaperPalette
+import com.keydesk.launcher.ui.visualizer.AudioVisualizerWidget
+import com.keydesk.launcher.ui.visualizer.rememberAudioVisualizerLevels
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -103,6 +105,12 @@ class HomeActivity : ComponentActivity() {
             var drawerApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
             var drawerLoading by remember { mutableStateOf(false) }
             var keyboardIdleAlpha by remember { mutableFloatStateOf(1f) }
+            val visualizerLevels by rememberAudioVisualizerLevels(
+                enabled = settings.audioVisualizer.enabled,
+                barCount = settings.audioVisualizer.barCount,
+                sensitivity = settings.audioVisualizer.sensitivity,
+                previewDemoFallback = false
+            )
 
             fun showStatus(msg: String) {
                 statusMessage = msg
@@ -273,6 +281,21 @@ class HomeActivity : ComponentActivity() {
                     )
                 }
 
+                // Experimental foreground-only audio visualizer (non-touch-blocking)
+                if (settings.audioVisualizer.enabled) {
+                    val vizAlignment = BiasAlignment(
+                        horizontalBias = (settings.audioVisualizer.offsetXFraction * 2f).coerceIn(-1f, 1f),
+                        verticalBias = (settings.audioVisualizer.offsetYFraction * 2f).coerceIn(-1f, 1f)
+                    )
+                    AudioVisualizerWidget(
+                        config = settings.audioVisualizer,
+                        levels = visualizerLevels,
+                        palette = palette,
+                        previewMode = false,
+                        modifier = Modifier.align(vizAlignment)
+                    )
+                }
+
                 // Desktop optional text box (non-touch-blocking)
                 if (settings.desktopText.enabled && settings.desktopText.text.isNotBlank()) {
                     val textAlignment = BiasAlignment(
@@ -283,6 +306,7 @@ class HomeActivity : ComponentActivity() {
                         config = settings.desktopText,
                         palette = palette,
                         idleDimMultiplier = keyboardIdleAlpha,
+                        customFontRevision = settings.customFontRevision,
                         modifier = Modifier.align(textAlignment)
                     )
                 }
@@ -344,6 +368,7 @@ class HomeActivity : ComponentActivity() {
                             LauncherStateController.returnToSystemHome(this@HomeActivity)
                             finish()
                         },
+                        customFontRevision = settings.customFontRevision,
                         onIdleAlphaChanged = { alpha -> keyboardIdleAlpha = alpha }
                     )
                 }

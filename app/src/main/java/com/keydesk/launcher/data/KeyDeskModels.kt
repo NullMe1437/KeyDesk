@@ -77,8 +77,30 @@ enum class KeyFontId {
     PACIFICO,
     GREAT_VIBES,
     UNIFRAKTUR,
-    SILKSCREEN
+    SILKSCREEN,
+    CUSTOM_LOCAL
 }
+
+@Serializable
+enum class VisualizerStyle {
+    BARS,
+    RING
+}
+
+@Serializable
+data class AudioVisualizerConfig(
+    val enabled: Boolean = false,
+    val style: VisualizerStyle = VisualizerStyle.BARS,
+    val barCount: Int = 28,
+    val widthFraction: Float = 0.80f,
+    val heightDp: Float = 84f,
+    val alpha: Float = 0.78f,
+    val sensitivity: Float = 1.2f,
+    val customColorHex: String = "",
+    val offsetXFraction: Float = 0f,
+    val offsetYFraction: Float = -0.18f,
+    val hideWhenSilent: Boolean = true
+)
 
 @Serializable
 enum class TextOrientation {
@@ -154,6 +176,9 @@ data class KeyDeskSettings(
     val swipeUpAppDrawerEnabled: Boolean = false,
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val desktopText: DesktopTextConfig = DesktopTextConfig(),
+    val customFontFileName: String = "",
+    val customFontRevision: Long = 0L,
+    val audioVisualizer: AudioVisualizerConfig = AudioVisualizerConfig(),
     val recentsProtectedPackages: List<String> = listOf(
         "com.tencent.mm",
         "com.tencent.tim"

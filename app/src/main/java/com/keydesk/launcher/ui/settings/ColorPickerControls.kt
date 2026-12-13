@@ -34,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -162,53 +164,90 @@ fun KeyboardColorControls(
 fun FontFamilyPicker(
     selected: KeyFontId,
     onSelect: (KeyFontId) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    customFontFileName: String = "",
+    customFontRevision: Long = 0L
 ) {
+    val context = LocalContext.current
+    val customFamily = remember(customFontFileName, customFontRevision) {
+        if (customFontFileName.isNotBlank()) {
+            KeyFontRegistry.loadCustomFontFamily(context, customFontRevision)
+        } else {
+            null
+        }
+    }
+
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (customFamily != null) {
+            FontOptionTile(
+                label = "自定义字体",
+                previewSample = "汉字 Ab",
+                family = customFamily,
+                isSelected = selected == KeyFontId.CUSTOM_LOCAL,
+                onClick = { onSelect(KeyFontId.CUSTOM_LOCAL) }
+            )
+        }
+
         KeyFontRegistry.options.forEach { option ->
-            val isSelected = option.id == selected
-            val borderColor = if (isSelected) {
+            FontOptionTile(
+                label = option.label,
+                previewSample = option.previewSample,
+                family = option.family,
+                isSelected = option.id == selected,
+                onClick = { onSelect(option.id) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FontOptionTile(
+    label: String,
+    previewSample: String,
+    family: FontFamily,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val borderColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+    }
+    val bgColor = if (isSelected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f)
+    }
+
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(bgColor)
+            .border(if (isSelected) 1.5.dp else 0.8.dp, borderColor, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = previewSample,
+            fontFamily = family,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            color = if (isSelected) {
                 MaterialTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                MaterialTheme.colorScheme.onSurfaceVariant
             }
-            val bgColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f)
-            }
-
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(bgColor)
-                    .border(if (isSelected) 1.5.dp else 0.8.dp, borderColor, RoundedCornerShape(10.dp))
-                    .clickable { onSelect(option.id) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = option.previewSample,
-                    fontFamily = option.family,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = option.label,
-                    fontSize = 10.sp,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
-        }
+        )
     }
 }
 

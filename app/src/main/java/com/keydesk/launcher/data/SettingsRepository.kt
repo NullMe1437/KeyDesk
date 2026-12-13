@@ -99,6 +99,22 @@ class SettingsRepository(context: Context) {
                     } else {
                         ColorHexHelper.normalizeHexOrNull(decoded.desktopText.customColorHex) ?: ""
                     }
+                ),
+                customFontFileName = _settings.value.customFontFileName,
+                customFontRevision = _settings.value.customFontRevision,
+                audioVisualizer = decoded.audioVisualizer.copy(
+                    barCount = decoded.audioVisualizer.barCount.coerceIn(12, 64),
+                    widthFraction = decoded.audioVisualizer.widthFraction.coerceIn(0.30f, 1.0f),
+                    heightDp = decoded.audioVisualizer.heightDp.coerceIn(36f, 220f),
+                    alpha = decoded.audioVisualizer.alpha.coerceIn(0.15f, 1.0f),
+                    sensitivity = decoded.audioVisualizer.sensitivity.coerceIn(0.4f, 2.5f),
+                    offsetXFraction = decoded.audioVisualizer.offsetXFraction.coerceIn(-0.45f, 0.45f),
+                    offsetYFraction = decoded.audioVisualizer.offsetYFraction.coerceIn(-0.45f, 0.45f),
+                    customColorHex = if (decoded.audioVisualizer.customColorHex.isBlank()) {
+                        ""
+                    } else {
+                        ColorHexHelper.normalizeHexOrNull(decoded.audioVisualizer.customColorHex) ?: ""
+                    }
                 )
             )
             updateSettings { sanitized }

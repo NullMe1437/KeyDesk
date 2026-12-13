@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -83,8 +84,10 @@ fun KeyDeskKeyboard(
     onOpenSettings: () -> Unit,
     onEmergencyEscape: () -> Unit,
     modifier: Modifier = Modifier,
+    customFontRevision: Long = 0L,
     onIdleAlphaChanged: ((Float) -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val view = LocalView.current
     var lastInteractionMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isIdle by remember { mutableStateOf(false) }
@@ -143,7 +146,9 @@ fun KeyDeskKeyboard(
         onIdleAlphaChanged?.invoke(keyboardAlpha)
     }
 
-    val fontFamily = remember(config.keyFontId) { KeyFontRegistry.resolve(config.keyFontId) }
+    val fontFamily = remember(config.keyFontId, customFontRevision) {
+        KeyFontRegistry.resolve(context, config.keyFontId, customFontRevision)
+    }
     val fontScale = config.keyFontScale.coerceIn(0.70f, 1.40f)
 
     val fnLabelMap = remember(bindings) {
