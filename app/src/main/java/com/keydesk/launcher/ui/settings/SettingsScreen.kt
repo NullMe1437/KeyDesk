@@ -57,13 +57,16 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +100,7 @@ import com.keydesk.launcher.data.VisualizerBarDirection
 import com.keydesk.launcher.data.VisualizerBarShape
 import com.keydesk.launcher.data.VisualizerRingMode
 import com.keydesk.launcher.data.VisualizerStyle
+import com.keydesk.launcher.data.hasOpenSettingsBinding
 import com.keydesk.launcher.domain.KeyBindingValidator
 import com.keydesk.launcher.domain.UriLinkValidator
 import com.keydesk.launcher.domain.UriValidationResult
@@ -116,6 +120,8 @@ private enum class SettingsTab(@StringRes val titleRes: Int) {
     APPEARANCE(R.string.tab_appearance),
     ALL_APPS(R.string.tab_all_apps)
 }
+
+private val LocalSlidersUnlocked = compositionLocalOf { true }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -489,6 +495,38 @@ private fun ControlTab(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                val hasCustomSettingsKey = settings.hasOpenSettingsBinding()
+                val customSettingsBadges = remember(settings.bindings) {
+                    settings.bindings
+                        .filter { it.target == BindingTarget.SystemActionTarget(SystemActionId.OPEN_SETTINGS) }
+                        .joinToString(" / ") { KeyBindingValidator.formatDisplayBadge(it.keyCode) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(str(R.string.long_press_enter_settings_title), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = if (hasCustomSettingsKey) {
+                                str(R.string.long_press_enter_settings_desc_bound_fmt, customSettingsBadges)
+                            } else {
+                                str(R.string.long_press_enter_settings_desc_locked)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = settings.longPressEnterOpensSettings || !hasCustomSettingsKey,
+                        enabled = hasCustomSettingsKey,
+                        onCheckedChange = { checked ->
+                            onUpdateSettings { it.copy(longPressEnterOpensSettings = checked) }
+                        }
+                    )
+                }
             }
         }
 
@@ -679,11 +717,20 @@ private fun BindingsTab(
     val clearRecentsTarget = remember {
         BindingTarget.SystemActionTarget(SystemActionId.CLEAR_RECENTS)
     }
+    val openSettingsTarget = remember {
+        BindingTarget.SystemActionTarget(SystemActionId.OPEN_SETTINGS)
+    }
 
     val systemActionBindings = remember(settings.bindings) {
         settings.bindings.filter {
             val t = it.target
             t is BindingTarget.SystemActionTarget && t.actionId == SystemActionId.CLEAR_RECENTS
+        }
+    }
+    val openSettingsBindings = remember(settings.bindings) {
+        settings.bindings.filter {
+            val t = it.target
+            t is BindingTarget.SystemActionTarget && t.actionId == SystemActionId.OPEN_SETTINGS
         }
     }
 
@@ -797,49 +844,25 @@ private fun BindingsTab(
                     }
                 }
 
-                // Pinned built-in Clear Recents action
+                // Pinned built-in Clear Recents & Open Settings actions
                 if (!onlyBound || systemActionBindings.isNotEmpty()) {
                     item(key = "sys_clear_recents") {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { editingTarget = clearRecentsTarget },
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                            )
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = str(R.string.action_clear_recents),
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                        Text(
-                                            text = str(R.string.clear_recents_hint),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Text(
-                                        text = str(R.string.tap_to_configure),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                if (systemActionBindings.isNotEmpty()) {
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        systemActionBindings.forEach { b ->
-                                            BindingBadgeChip(b)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        PinnedSystemActionCard(
+                            title = str(R.string.action_clear_recents),
+                            hint = str(R.string.clear_recents_hint),
+                            bindings = systemActionBindings,
+                            onClick = { editingTarget = clearRecentsTarget }
+                        )
+                    }
+                }
+                if (!onlyBound || openSettingsBindings.isNotEmpty()) {
+                    item(key = "sys_open_settings") {
+                        PinnedSystemActionCard(
+                            title = str(R.string.action_open_settings),
+                            hint = str(R.string.open_settings_hint),
+                            bindings = openSettingsBindings,
+                            onClick = { editingTarget = openSettingsTarget }
+                        )
                     }
                 }
 
@@ -1234,12 +1257,29 @@ private fun BindKeyDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (target is BindingTarget.SystemActionTarget && target.actionId == SystemActionId.CLEAR_RECENTS) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SuggestionChip(
-                            onClick = { rawCode = "ht" },
-                            label = { Text(str(R.string.bind_dialog_suggest_ht)) }
-                        )
+                if (target is BindingTarget.SystemActionTarget) {
+                    when (target.actionId) {
+                        SystemActionId.CLEAR_RECENTS -> {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SuggestionChip(
+                                    onClick = { rawCode = "ht" },
+                                    label = { Text(str(R.string.bind_dialog_suggest_ht)) }
+                                )
+                            }
+                        }
+
+                        SystemActionId.OPEN_SETTINGS -> {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SuggestionChip(
+                                    onClick = { rawCode = "sz" },
+                                    label = { Text(str(R.string.bind_dialog_suggest_sz)) }
+                                )
+                                SuggestionChip(
+                                    onClick = { rawCode = "kd" },
+                                    label = { Text(str(R.string.bind_dialog_suggest_kd)) }
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -1537,14 +1577,56 @@ private fun AppearanceTab(
     onToggleVisualizer: (Boolean) -> Unit
 ) {
     val appearance = settings.appearance
+    var slidersUnlocked by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Surface(
+            tonalElevation = 3.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = str(R.string.appearance_slider_lock_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (slidersUnlocked) {
+                            str(R.string.appearance_slider_unlocked_desc)
+                        } else {
+                            str(R.string.appearance_slider_locked_desc)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (slidersUnlocked) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+                Switch(
+                    checked = slidersUnlocked,
+                    onCheckedChange = { slidersUnlocked = it }
+                )
+            }
+        }
+        HorizontalDivider()
+
+        CompositionLocalProvider(LocalSlidersUnlocked provides slidersUnlocked) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
         Button(
             onClick = onOpenLivePreview,
             modifier = Modifier.fillMaxWidth()
@@ -1857,6 +1939,8 @@ private fun AppearanceTab(
                 onUpdateSettings { it.copy(audioVisualizer = transform(it.audioVisualizer)) }
             }
         )
+            }
+        }
     }
 }
 
@@ -2343,12 +2427,60 @@ private fun AllAppsTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PinnedSystemActionCard(
+    title: String,
+    hint: String,
+    bindings: List<KeyBinding>,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = title, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = str(R.string.tap_to_configure),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (bindings.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    bindings.forEach { b ->
+                        BindingBadgeChip(b)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SettingSlider(
     title: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     displayValue: String,
+    enabled: Boolean = LocalSlidersUnlocked.current,
     onValueChange: (Float) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -2362,6 +2494,7 @@ private fun SettingSlider(
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValueChange,
+            enabled = enabled,
             valueRange = range
         )
     }

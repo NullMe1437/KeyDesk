@@ -68,6 +68,7 @@ fun str(@StringRes id: Int, vararg formatArgs: Any): String {
 fun SystemActionId.localizedTitle(res: Resources): String {
     return when (this) {
         SystemActionId.CLEAR_RECENTS -> res.getString(R.string.action_clear_recents)
+        SystemActionId.OPEN_SETTINGS -> res.getString(R.string.action_open_settings)
     }
 }
 

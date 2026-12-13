@@ -48,6 +48,7 @@ import com.keydesk.launcher.R
 import com.keydesk.launcher.data.BindingTarget
 import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.data.SystemActionId
+import com.keydesk.launcher.data.hasOpenSettingsBinding
 import com.keydesk.launcher.domain.KeyDispatchResult
 import com.keydesk.launcher.domain.KeyEventInput
 import com.keydesk.launcher.domain.KeyInputEngine
@@ -248,6 +249,12 @@ class HomeActivity : ComponentActivity() {
                                                 }
                                             }
                                         }
+
+                                        SystemActionId.OPEN_SETTINGS -> {
+                                            bufferedChar = null
+                                            engine.reset()
+                                            startActivity(Intent(this@HomeActivity, SettingsActivity::class.java))
+                                        }
                                     }
                                 }
 
@@ -390,6 +397,7 @@ class HomeActivity : ComponentActivity() {
                         bufferedChar = bufferedChar,
                         bufferTimeoutMs = settings.bufferTimeoutMs,
                         escapeHoldSeconds = settings.escapeHoldSeconds,
+                        longPressEnterOpensSettings = settings.longPressEnterOpensSettings || !settings.hasOpenSettingsBinding(),
                         previewMode = false,
                         onCharKey = { ch -> handleInput(KeyEventInput.CharKey(ch)) },
                         onFunctionKey = { idx -> handleInput(KeyEventInput.FunctionKey(idx)) },

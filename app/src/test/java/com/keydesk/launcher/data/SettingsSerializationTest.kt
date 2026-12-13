@@ -3,6 +3,7 @@ package com.keydesk.launcher.data
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -64,6 +65,10 @@ class SettingsSerializationTest {
                         title = "支付宝扫一扫",
                         uri = "alipayqr://platformapi/startapp?saId=10000007"
                     )
+                ),
+                KeyBinding(
+                    keyCode = "sz",
+                    target = BindingTarget.SystemActionTarget(SystemActionId.OPEN_SETTINGS)
                 )
             ),
             appearance = KeyboardAppearanceConfig(
@@ -85,6 +90,7 @@ class SettingsSerializationTest {
             escapeHoldSeconds = 6,
             lastEnabledBootCount = 42,
             swipeUpAppDrawerEnabled = true,
+            longPressEnterOpensSettings = false,
             appThemeMode = AppThemeMode.DARK,
             appLanguage = AppLanguage.JA,
             desktopText = DesktopTextConfig(
@@ -136,6 +142,9 @@ class SettingsSerializationTest {
         assertEquals("TIM (分身) · 扫一扫", decoded.bindings[4].target.displayLabel())
         assertTrue(decoded.bindings[5].target is BindingTarget.UriLinkTarget)
         assertEquals("支付宝扫一扫", decoded.bindings[5].target.displayLabel())
+        assertEquals(BindingTarget.SystemActionTarget(SystemActionId.OPEN_SETTINGS), decoded.bindings[6].target)
+        assertTrue(decoded.hasOpenSettingsBinding())
+        assertFalse(decoded.longPressEnterOpensSettings)
         assertTrue(decoded.swipeUpAppDrawerEnabled)
         assertEquals("#FEF3C7", decoded.appearance.customMainTextColorHex)
         assertEquals(FunctionColorMode.CUSTOM, decoded.appearance.functionColorMode)
@@ -175,6 +184,8 @@ class SettingsSerializationTest {
         val decoded = SettingsRepository.jsonSerializer.decodeFromString<KeyDeskSettings>(legacyJson)
         assertEquals(2500L, decoded.bufferTimeoutMs)
         assertEquals(false, decoded.swipeUpAppDrawerEnabled)
+        assertEquals(true, decoded.longPressEnterOpensSettings)
+        assertFalse(decoded.hasOpenSettingsBinding())
         assertEquals("", decoded.appearance.customMainTextColorHex)
         assertEquals(FunctionColorMode.AUTO_ACCENT, decoded.appearance.functionColorMode)
         assertEquals("#6EE7B7", decoded.appearance.customFunctionColorHex)
@@ -193,5 +204,29 @@ class SettingsSerializationTest {
         assertEquals(56f, decoded.audioVisualizer.ringInnerRadiusDp, 0.001f)
         assertEquals(38f, decoded.audioVisualizer.ringBarLengthDp, 0.001f)
         assertEquals(true, decoded.audioVisualizer.symmetric)
+    }
+
+    @Test
+    fun antiLockoutReEnablesLongPressEnterWhenNoCustomSettingsBindingExists() {
+        val blockedWithoutBinding = KeyDeskSettings(
+            bindings = emptyList(),
+            longPressEnterOpensSettings = false
+        ).withSafeSettingsEntry()
+        assertTrue(blockedWithoutBinding.longPressEnterOpensSettings)
+
+        val customBinding = KeyBinding(
+            keyCode = "sz",
+            target = BindingTarget.SystemActionTarget(SystemActionId.OPEN_SETTINGS)
+        )
+        val allowedWithBinding = KeyDeskSettings(
+            bindings = listOf(customBinding),
+            longPressEnterOpensSettings = false
+        ).withSafeSettingsEntry()
+        assertTrue(allowedWithBinding.hasOpenSettingsBinding())
+        assertFalse(allowedWithBinding.longPressEnterOpensSettings)
+
+        val afterDeletingBinding = allowedWithBinding.copy(bindings = emptyList()).withSafeSettingsEntry()
+        assertFalse(afterDeletingBinding.hasOpenSettingsBinding())
+        assertTrue(afterDeletingBinding.longPressEnterOpensSettings)
     }
 }

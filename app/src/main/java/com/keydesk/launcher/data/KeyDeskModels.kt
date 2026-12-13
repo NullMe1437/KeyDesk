@@ -11,7 +11,8 @@ enum class TriggerType {
 
 @Serializable
 enum class SystemActionId {
-    CLEAR_RECENTS
+    CLEAR_RECENTS,
+    OPEN_SETTINGS
 }
 
 @Serializable
@@ -233,6 +234,7 @@ data class KeyDeskSettings(
     val escapeHoldSeconds: Int = 5,
     val lastEnabledBootCount: Int = -1,
     val swipeUpAppDrawerEnabled: Boolean = false,
+    val longPressEnterOpensSettings: Boolean = true,
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val desktopText: DesktopTextConfig = DesktopTextConfig(),
@@ -273,9 +275,24 @@ fun KeyboardAppearanceConfig.withPreset(preset: KeyboardStylePreset): KeyboardAp
     }
 }
 
+fun KeyDeskSettings.hasOpenSettingsBinding(): Boolean {
+    return bindings.any {
+        it.target == BindingTarget.SystemActionTarget(SystemActionId.OPEN_SETTINGS)
+    }
+}
+
+fun KeyDeskSettings.withSafeSettingsEntry(): KeyDeskSettings {
+    return if (!longPressEnterOpensSettings && !hasOpenSettingsBinding()) {
+        copy(longPressEnterOpensSettings = true)
+    } else {
+        this
+    }
+}
+
 fun SystemActionId.displayTitle(): String {
     return when (this) {
         SystemActionId.CLEAR_RECENTS -> "一键清后台 (Shizuku)"
+        SystemActionId.OPEN_SETTINGS -> "打开 KeyDesk 设置"
     }
 }
 

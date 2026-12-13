@@ -78,6 +78,7 @@ fun KeyDeskKeyboard(
     bufferedChar: Char?,
     bufferTimeoutMs: Long,
     escapeHoldSeconds: Int,
+    longPressEnterOpensSettings: Boolean = true,
     previewMode: Boolean = false,
     onCharKey: (Char) -> Unit,
     onFunctionKey: (Int) -> Unit,
@@ -381,6 +382,7 @@ fun KeyDeskKeyboard(
                         config = config,
                         palette = palette,
                         height = keyHeight,
+                        longPressEnterOpensSettings = longPressEnterOpensSettings,
                         modifier = Modifier.weight(1.45f),
                         onWake = wakeUp,
                         onTapHaptic = performTapHaptic,
@@ -767,6 +769,7 @@ private fun EnterKeyCap(
     config: KeyboardAppearanceConfig,
     palette: ResolvedKeyPalette,
     height: Dp,
+    longPressEnterOpensSettings: Boolean = true,
     modifier: Modifier = Modifier,
     onWake: () -> Unit,
     onTapHaptic: () -> Unit,
@@ -779,6 +782,7 @@ private fun EnterKeyCap(
     var holdProgress by remember { mutableFloatStateOf(0f) }
     val latestOnTap by rememberUpdatedState(onTap)
     val latestOnOpenSettings by rememberUpdatedState(onOpenSettings)
+    val latestLongPressEnabled by rememberUpdatedState(longPressEnterOpensSettings)
 
     val shape = RoundedCornerShape(config.keyCornerRadiusDp.dp)
     val bgColor = if (pressed) palette.keyPressedBgColor else palette.keyBgColor
@@ -803,26 +807,30 @@ private fun EnterKeyCap(
                     onTapHaptic()
 
                     var longFired = false
-                    val holdJob: Job = scope.launch {
-                        val totalMs = 600L
-                        val delayRevealMs = 150L
-                        val stepMs = 25L
-                        var elapsed = 0L
-                        while (elapsed < totalMs) {
-                            delay(stepMs)
-                            elapsed += stepMs
-                            if (elapsed >= delayRevealMs) {
-                                holdProgress = ((elapsed - delayRevealMs).toFloat() / (totalMs - delayRevealMs)).coerceIn(0f, 1f)
+                    val holdJob: Job? = if (latestLongPressEnabled) {
+                        scope.launch {
+                            val totalMs = 600L
+                            val delayRevealMs = 150L
+                            val stepMs = 25L
+                            var elapsed = 0L
+                            while (elapsed < totalMs) {
+                                delay(stepMs)
+                                elapsed += stepMs
+                                if (elapsed >= delayRevealMs) {
+                                    holdProgress = ((elapsed - delayRevealMs).toFloat() / (totalMs - delayRevealMs)).coerceIn(0f, 1f)
+                                }
                             }
+                            longFired = true
+                            holdProgress = 0f
+                            onLongHaptic()
+                            latestOnOpenSettings()
                         }
-                        longFired = true
-                        holdProgress = 0f
-                        onLongHaptic()
-                        latestOnOpenSettings()
+                    } else {
+                        null
                     }
 
                     val up = waitForUpOrCancellation()
-                    holdJob.cancel()
+                    holdJob?.cancel()
                     holdProgress = 0f
                     pressed = false
                     if (up != null && !longFired) {

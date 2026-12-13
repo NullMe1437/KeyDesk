@@ -20,13 +20,13 @@ class SettingsRepository(context: Context) {
     private fun loadSettings(): KeyDeskSettings {
         val raw = prefs.getString(KEY_SETTINGS_JSON, null) ?: return KeyDeskSettings()
         return runCatching {
-            jsonSerializer.decodeFromString<KeyDeskSettings>(raw)
+            jsonSerializer.decodeFromString<KeyDeskSettings>(raw).withSafeSettingsEntry()
         }.getOrElse { KeyDeskSettings() }
     }
 
     @Synchronized
     fun updateSettings(transform: (KeyDeskSettings) -> KeyDeskSettings) {
-        val updated = transform(_settings.value)
+        val updated = transform(_settings.value).withSafeSettingsEntry()
         _settings.value = updated
         prefs.edit().putString(KEY_SETTINGS_JSON, jsonSerializer.encodeToString(updated)).apply()
     }
@@ -140,7 +140,7 @@ class SettingsRepository(context: Context) {
                         ColorHexHelper.normalizeHexOrNull(decoded.audioVisualizer.customColorHex) ?: ""
                     }
                 )
-            )
+            ).withSafeSettingsEntry()
             updateSettings { sanitized }
             sanitized
         }

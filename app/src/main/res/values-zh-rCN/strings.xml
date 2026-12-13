@@ -4,6 +4,7 @@
 
     <!-- Common & Shared -->
     <string name="action_clear_recents">一键清后台 (Shizuku)</string>
+    <string name="action_open_settings">打开 KeyDesk 设置</string>
     <string name="clone_label_suffix">&#160;(分身)</string>
     <string name="clone_badge">分身</string>
     <string name="unknown_error">未知错误</string>
@@ -140,6 +141,9 @@
     <string name="seconds_fmt">%1$d 秒</string>
     <string name="float_seconds_fmt">%1$.1f 秒</string>
     <string name="safety_enter_hint">提示：长按回车键 0.6 秒可随时打开本设置页。</string>
+    <string name="long_press_enter_settings_title">长按回车进入设置页</string>
+    <string name="long_press_enter_settings_desc_bound_fmt">已绑定自定义入口：%1$s。关闭后可通过该键位或应用抽屉打开设置。</string>
+    <string name="long_press_enter_settings_desc_locked">防反锁保护：请先在「键位绑定」绑定「打开 KeyDesk 设置」后才可关闭此项。</string>
 
     <string name="shizuku_card_title">Shizuku 按需清后台</string>
     <string name="shizuku_not_installed">状态：未检测到 Shizuku（仅影响“一键清后台”动作，不影响桌面和开应用）</string>
@@ -167,6 +171,7 @@
     <string name="bindings_filter_bound_fmt">已绑定 (%1$d)</string>
     <string name="shortcut_perm_banner">将 KeyDesk 设为默认桌面后，即可展开绑定微信/支付宝/TIM 等应用的「扫一扫 / 付款码」长按快捷方式。</string>
     <string name="clear_recents_hint">内置系统动作 · 推荐绑定 ht</string>
+    <string name="open_settings_hint">内置系统动作 · 自定义按键打开设置（如 sz、kd）</string>
     <string name="tap_to_configure">点击设置</string>
     <string name="uri_card_title">网页 / 协议链接（实验性）</string>
     <string name="uri_card_desc">绑定常用网址（https://...）或应用协议（如支付宝扫一扫）；支持即时测试</string>
@@ -183,6 +188,8 @@
     <string name="bind_dialog_input_label">输入快捷键</string>
     <string name="bind_dialog_input_placeholder">单键(w)、双键(v1/v2/ht) 或 f1~f10</string>
     <string name="bind_dialog_suggest_ht">快捷填入 ht</string>
+    <string name="bind_dialog_suggest_sz">快捷填入 sz</string>
+    <string name="bind_dialog_suggest_kd">快捷填入 kd</string>
     <string name="trigger_hint_single">识别为：单键 + 回车触发</string>
     <string name="trigger_hint_double">识别为：双键直接触发（无需回车）</string>
     <string name="trigger_hint_fn">识别为：F 功能单键直达</string>
@@ -205,6 +212,9 @@
     <string name="uri_dialog_disclaimer">实验性提示：自定义协议依赖目标应用是否开放入口及系统路由支持，并非所有分身或冷门协议都能直达。</string>
 
     <!-- AppearanceTab & Live Preview -->
+    <string name="appearance_slider_lock_title">解锁参数调节滑块</string>
+    <string name="appearance_slider_locked_desc">已锁定：上下滚动页面时不会误触改变数值</string>
+    <string name="appearance_slider_unlocked_desc">已解锁：现在可拖动下方所有参数滑块</string>
     <string name="btn_open_live_preview">在真实动态壁纸上实时预览与拖拽调节</string>
     <string name="card_kb_material_title">键盘材质与边框风格</string>
     <string name="preset_smoked_rec">烟熏微框（推荐）</string>

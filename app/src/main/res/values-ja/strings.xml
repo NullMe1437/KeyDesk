@@ -4,6 +4,7 @@
 
     <!-- Common & Shared -->
     <string name="action_clear_recents">タスク一括消去 (Shizuku)</string>
+    <string name="action_open_settings">KeyDesk 設定を開く</string>
     <string name="clone_label_suffix">&#160;(クローン)</string>
     <string name="clone_badge">クローン</string>
     <string name="unknown_error">不明なエラー</string>
@@ -140,6 +141,9 @@
     <string name="seconds_fmt">%1$d 秒</string>
     <string name="float_seconds_fmt">%1$.1f 秒</string>
     <string name="safety_enter_hint">ヒント：ホーム画面で Enter を 0.6 秒長押しするとこの設定画面を開けます。</string>
+    <string name="long_press_enter_settings_title">Enter 長押しで設定を開く</string>
+    <string name="long_press_enter_settings_desc_bound_fmt">設定用カスタムキー：%1$s。オフにしてもこのキーやアプリドロワーから設定を開けます。</string>
+    <string name="long_press_enter_settings_desc_locked">ロックアウト防止：先にキー設定タブで「KeyDesk 設定を開く」を割り当てるとオフにできます。</string>
 
     <string name="shizuku_card_title">Shizuku タスク一括消去</string>
     <string name="shizuku_not_installed">状態：Shizuku 未導入（タスク消去のみ利用不可。ホーム起動には影響しません）</string>
@@ -167,6 +171,7 @@
     <string name="bindings_filter_bound_fmt">設定済み (%1$d)</string>
     <string name="shortcut_perm_banner">KeyDesk を標準ホームに設定すると、アプリ長押しショートカットを展開して割り当てられます。</string>
     <string name="clear_recents_hint">内蔵システム動作 · 推奨キー: ht</string>
+    <string name="open_settings_hint">内蔵システム動作 · 設定を開くカスタムキー（例: sz, kd）</string>
     <string name="tap_to_configure">タップで設定</string>
     <string name="uri_card_title">ウェブ / URI リンク（実験的）</string>
     <string name="uri_card_desc">URL（https://...）やアプリスキームをキーに割り当て。即時テスト対応</string>
@@ -183,6 +188,8 @@
     <string name="bind_dialog_input_label">ショートカットキー</string>
     <string name="bind_dialog_input_placeholder">単キー(w)・2文字(v1/ht)・f1~f10</string>
     <string name="bind_dialog_suggest_ht">ht を自動入力</string>
+    <string name="bind_dialog_suggest_sz">sz を自動入力</string>
+    <string name="bind_dialog_suggest_kd">kd を自動入力</string>
     <string name="trigger_hint_single">判定：単キー + Enter で起動</string>
     <string name="trigger_hint_double">判定：2文字で即起動（Enter不要）</string>
     <string name="trigger_hint_fn">判定：Fキー ワンタップ起動</string>
@@ -205,6 +212,9 @@
     <string name="uri_dialog_disclaimer">実験的機能：カスタムスキームは対象アプリの対応やOSルーティングに依存します（クローン環境では動作しない場合があります）。</string>
 
     <!-- AppearanceTab & Live Preview -->
+    <string name="appearance_slider_lock_title">スライダー操作をロック解除</string>
+    <string name="appearance_slider_locked_desc">ロック中：スクロール時の誤操作を防ぎます</string>
+    <string name="appearance_slider_unlocked_desc">解除済み：下の数値スライダーをドラッグできます</string>
     <string name="btn_open_live_preview">ライブ壁紙上でリアルタイムプレビュー＆配置</string>
     <string name="card_kb_material_title">キーボード質感と枠線スタイル</string>
     <string name="preset_smoked_rec">スモーク枠（推奨）</string>

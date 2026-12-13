@@ -4,6 +4,7 @@
 
     <!-- Common & Shared -->
     <string name="action_clear_recents">Clear Recents (Shizuku)</string>
+    <string name="action_open_settings">Open KeyDesk Settings</string>
     <string name="clone_label_suffix">&#160;(Clone)</string>
     <string name="clone_badge">Clone</string>
     <string name="unknown_error">Unknown error</string>
@@ -140,6 +141,9 @@
     <string name="seconds_fmt">%1$d s</string>
     <string name="float_seconds_fmt">%1$.1f s</string>
     <string name="safety_enter_hint">Tip: Long-press Enter (0.6s) on home keyboard to open Settings.</string>
+    <string name="long_press_enter_settings_title">Long-Press Enter Opens Settings</string>
+    <string name="long_press_enter_settings_desc_bound_fmt">Bound custom key: %1$s. Turning off leaves Settings accessible via that key or App Drawer.</string>
+    <string name="long_press_enter_settings_desc_locked">Anti-lockout active: bind "Open KeyDesk Settings" in Bindings tab before disabling this.</string>
 
     <string name="shizuku_card_title">Shizuku On-Demand Recents Clear</string>
     <string name="shizuku_not_installed">Status: Shizuku not installed (only affects clear-recents action)</string>
@@ -167,6 +171,7 @@
     <string name="bindings_filter_bound_fmt">Bound (%1$d)</string>
     <string name="shortcut_perm_banner">Set KeyDesk as default Home to expand &amp; bind app long-press shortcuts (Scan, Pay, etc.).</string>
     <string name="clear_recents_hint">Built-in action · Recommended: ht</string>
+    <string name="open_settings_hint">Built-in action · Custom key to open Settings (e.g. sz, kd)</string>
     <string name="tap_to_configure">Tap to set</string>
     <string name="uri_card_title">Web / URI Links (Experimental)</string>
     <string name="uri_card_desc">Bind URLs (https://...) or app schemes; instant test supported</string>
@@ -183,6 +188,8 @@
     <string name="bind_dialog_input_label">Shortcut Key</string>
     <string name="bind_dialog_input_placeholder">Single (w), Double (v1/ht), or f1~f10</string>
     <string name="bind_dialog_suggest_ht">Quick-fill ht</string>
+    <string name="bind_dialog_suggest_sz">Quick-fill sz</string>
+    <string name="bind_dialog_suggest_kd">Quick-fill kd</string>
     <string name="trigger_hint_single">Mode: Single Key + Enter</string>
     <string name="trigger_hint_double">Mode: Double Key Instant (no Enter)</string>
     <string name="trigger_hint_fn">Mode: F-Key Single-Tap</string>
@@ -205,6 +212,9 @@
     <string name="uri_dialog_disclaimer">Experimental: Custom schemes depend on target app &amp; OS routing; clone profiles may not respond to URIs.</string>
 
     <!-- AppearanceTab & Live Preview -->
+    <string name="appearance_slider_lock_title">Unlock Parameter Sliders</string>
+    <string name="appearance_slider_locked_desc">Locked while scrolling (prevents accidental slider drags)</string>
+    <string name="appearance_slider_unlocked_desc">Unlocked: all parameter sliders below can be dragged</string>
     <string name="btn_open_live_preview">Live Preview &amp; Drag on Real Wallpaper</string>
     <string name="card_kb_material_title">Keyboard Material &amp; Style</string>
     <string name="preset_smoked_rec">Smoked Border (Rec)</string>

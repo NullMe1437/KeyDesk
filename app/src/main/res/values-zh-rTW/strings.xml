@@ -4,6 +4,7 @@
 
     <!-- Common & Shared -->
     <string name="action_clear_recents">一鍵清後台 (Shizuku)</string>
+    <string name="action_open_settings">打開 KeyDesk 設置</string>
     <string name="clone_label_suffix">&#160;(分身)</string>
     <string name="clone_badge">分身</string>
     <string name="unknown_error">未知錯誤</string>
@@ -140,6 +141,9 @@
     <string name="seconds_fmt">%1$d 秒</string>
     <string name="float_seconds_fmt">%1$.1f 秒</string>
     <string name="safety_enter_hint">提示：長按回車鍵 0.6 秒可隨時打開本設置頁。</string>
+    <string name="long_press_enter_settings_title">長按回車進入設置頁</string>
+    <string name="long_press_enter_settings_desc_bound_fmt">已綁定自定義入口：%1$s。關閉後可透過該鍵位或應用抽屜打開設置。</string>
+    <string name="long_press_enter_settings_desc_locked">防反鎖保護：請先在「鍵位綁定」綁定「打開 KeyDesk 設置」後才可關閉此項。</string>
 
     <string name="shizuku_card_title">Shizuku 按需清後台</string>
     <string name="shizuku_not_installed">狀態：未偵測到 Shizuku（僅影響「一鍵清後台」動作，不影響桌面和開應用）</string>
@@ -167,6 +171,7 @@
     <string name="bindings_filter_bound_fmt">已綁定 (%1$d)</string>
     <string name="shortcut_perm_banner">將 KeyDesk 設為默認桌面後，即可展開綁定微信/支付寶/TIM 等應用的「掃一掃 / 付款碼」長按快捷方式。</string>
     <string name="clear_recents_hint">內置系統動作 · 推薦綁定 ht</string>
+    <string name="open_settings_hint">內置系統動作 · 自定義按鍵打開設置（如 sz、kd）</string>
     <string name="tap_to_configure">點擊設置</string>
     <string name="uri_card_title">網頁 / 協議連結（實驗性）</string>
     <string name="uri_card_desc">綁定常用網址（https://...）或應用協議（如支付寶掃一掃）；支援即時測試</string>
@@ -183,6 +188,8 @@
     <string name="bind_dialog_input_label">輸入快捷鍵</string>
     <string name="bind_dialog_input_placeholder">單鍵(w)、雙鍵(v1/v2/ht) 或 f1~f10</string>
     <string name="bind_dialog_suggest_ht">快捷填入 ht</string>
+    <string name="bind_dialog_suggest_sz">快捷填入 sz</string>
+    <string name="bind_dialog_suggest_kd">快捷填入 kd</string>
     <string name="trigger_hint_single">識別為：單鍵 + 回車觸發</string>
     <string name="trigger_hint_double">識別為：雙鍵直接觸發（無需回車）</string>
     <string name="trigger_hint_fn">識別為：F 功能單鍵直達</string>
@@ -205,6 +212,9 @@
     <string name="uri_dialog_disclaimer">實驗性提示：自定義協議依賴目標應用是否開放入口及系統路由支援，並非所有分身或冷門協議都能直達。</string>
 
     <!-- AppearanceTab & Live Preview -->
+    <string name="appearance_slider_lock_title">解鎖參數調節滑桿</string>
+    <string name="appearance_slider_locked_desc">已鎖定：上下滑動頁面時不會誤觸改變數值</string>
+    <string name="appearance_slider_unlocked_desc">已解鎖：現在可拖動下方所有參數滑桿</string>
     <string name="btn_open_live_preview">在真實動態壁紙上即時預覽與拖曳調節</string>
     <string name="card_kb_material_title">鍵盤材質與邊框風格</string>
     <string name="preset_smoked_rec">煙熏微框（推薦）</string>
