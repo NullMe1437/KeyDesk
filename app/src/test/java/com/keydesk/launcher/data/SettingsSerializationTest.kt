@@ -46,6 +46,24 @@ class SettingsSerializationTest {
                         isCloneProfile = false
                     ),
                     customShortLabel = "T1"
+                ),
+                KeyBinding(
+                    keyCode = "s4",
+                    target = BindingTarget.AppShortcutTarget(
+                        packageName = "com.tencent.tim",
+                        shortcutId = "tim_scan_shortcut",
+                        userSerialNumber = 999L,
+                        appLabel = "TIM",
+                        shortcutLabel = "扫一扫",
+                        isCloneProfile = true
+                    )
+                ),
+                KeyBinding(
+                    keyCode = "s0",
+                    target = BindingTarget.UriLinkTarget(
+                        title = "支付宝扫一扫",
+                        uri = "alipayqr://platformapi/startapp?saId=10000007"
+                    )
                 )
             ),
             appearance = KeyboardAppearanceConfig(
@@ -110,6 +128,10 @@ class SettingsSerializationTest {
         assertTrue(decoded.bindings[1].target is BindingTarget.AppTarget)
         assertTrue((decoded.bindings[1].target as BindingTarget.AppTarget).isCloneProfile)
         assertEquals("T1", decoded.bindings[3].customShortLabel)
+        assertTrue(decoded.bindings[4].target is BindingTarget.AppShortcutTarget)
+        assertEquals("TIM (分身) · 扫一扫", decoded.bindings[4].target.displayLabel())
+        assertTrue(decoded.bindings[5].target is BindingTarget.UriLinkTarget)
+        assertEquals("支付宝扫一扫", decoded.bindings[5].target.displayLabel())
         assertTrue(decoded.swipeUpAppDrawerEnabled)
         assertEquals("#FEF3C7", decoded.appearance.customMainTextColorHex)
         assertEquals(FunctionColorMode.CUSTOM, decoded.appearance.functionColorMode)

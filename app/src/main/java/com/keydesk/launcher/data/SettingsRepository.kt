@@ -2,6 +2,8 @@ package com.keydesk.launcher.data
 
 import android.content.Context
 import com.keydesk.launcher.domain.ColorHexHelper
+import com.keydesk.launcher.domain.UriLinkValidator
+import com.keydesk.launcher.domain.UriValidationResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,7 +65,26 @@ class SettingsRepository(context: Context) {
     fun importFromJson(raw: String): Result<KeyDeskSettings> {
         return runCatching {
             val decoded = jsonSerializer.decodeFromString<KeyDeskSettings>(raw.trim())
+            val sanitizedBindings = decoded.bindings.mapNotNull { binding ->
+                when (val t = binding.target) {
+                    is BindingTarget.UriLinkTarget -> {
+                        when (val validation = UriLinkValidator.validateAndNormalize(t.uri)) {
+                            is UriValidationResult.Valid -> binding.copy(
+                                target = t.copy(
+                                    title = t.title.trim().take(24),
+                                    uri = validation.normalizedUri
+                                )
+                            )
+
+                            is UriValidationResult.Invalid -> null
+                        }
+                    }
+
+                    else -> binding
+                }
+            }
             val sanitized = decoded.copy(
+                bindings = sanitizedBindings,
                 escapeHoldSeconds = decoded.escapeHoldSeconds.coerceIn(5, 8),
                 bufferTimeoutMs = decoded.bufferTimeoutMs.coerceIn(1500L, 8000L),
                 appearance = decoded.appearance.copy(

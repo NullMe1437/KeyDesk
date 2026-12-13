@@ -3,16 +3,42 @@ package com.keydesk.launcher.data
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import com.keydesk.launcher.domain.UriLinkValidator
+import com.keydesk.launcher.domain.UriValidationResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.util.Locale
+
+data class AppShortcutItem(
+    val packageName: String,
+    val shortcutId: String,
+    val userSerialNumber: Long,
+    val label: String,
+    val isCloneProfile: Boolean,
+    val rank: Int,
+    val icon: Drawable?
+) {
+    fun toShortcutTarget(appLabel: String): BindingTarget.AppShortcutTarget {
+        return BindingTarget.AppShortcutTarget(
+            packageName = packageName,
+            shortcutId = shortcutId,
+            userSerialNumber = userSerialNumber,
+            appLabel = appLabel,
+            shortcutLabel = label,
+            isCloneProfile = isCloneProfile
+        )
+    }
+}
 
 data class InstalledAppItem(
     val packageName: String,
@@ -21,7 +47,8 @@ data class InstalledAppItem(
     val displayLabel: String,
     val rawLabel: String,
     val isCloneProfile: Boolean,
-    val icon: Drawable?
+    val icon: Drawable?,
+    val shortcuts: List<AppShortcutItem> = emptyList()
 ) {
     fun toAppTarget(): BindingTarget.AppTarget {
         return BindingTarget.AppTarget(
@@ -42,6 +69,10 @@ class AppInventoryRepository(private val context: Context) {
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
 
+    fun hasShortcutHostPermission(): Boolean {
+        return runCatching { launcherApps.hasShortcutHostPermission() }.getOrDefault(false)
+    }
+
     suspend fun loadInstalledApps(): List<InstalledAppItem> = withContext(Dispatchers.IO) {
         val myHandle = Process.myUserHandle()
         val profiles = runCatching { launcherApps.profiles }
@@ -50,6 +81,7 @@ class AppInventoryRepository(private val context: Context) {
                 runCatching { userManager.userProfiles }.getOrElse { listOf(myHandle) }
             }
 
+        val canReadShortcuts = hasShortcutHostPermission()
         val items = mutableListOf<InstalledAppItem>()
         val seenKeys = HashSet<String>()
 
@@ -59,6 +91,18 @@ class AppInventoryRepository(private val context: Context) {
             val activities = runCatching {
                 launcherApps.getActivityList(null, profile)
             }.getOrElse { emptyList() }
+
+            val shortcutsByPackage = if (canReadShortcuts) {
+                loadProfileShortcutsMap(
+                    profile = profile,
+                    userSerial = serial,
+                    isClone = isClone,
+                    packageNames = activities.map { it.componentName.packageName }.distinct()
+                )
+            } else {
+                emptyMap()
+            }
+            val assignedShortcutPackages = HashSet<String>()
 
             for (info in activities) {
                 val component = info.componentName
@@ -78,6 +122,12 @@ class AppInventoryRepository(private val context: Context) {
                     info.getBadgedIcon(0)
                 }.getOrNull()
 
+                val pkgShortcuts = if (assignedShortcutPackages.add(component.packageName)) {
+                    shortcutsByPackage[component.packageName].orEmpty()
+                } else {
+                    emptyList()
+                }
+
                 items.add(
                     InstalledAppItem(
                         packageName = component.packageName,
@@ -86,7 +136,8 @@ class AppInventoryRepository(private val context: Context) {
                         displayLabel = displayLabel,
                         rawLabel = rawLabel,
                         isCloneProfile = isClone,
-                        icon = icon
+                        icon = icon,
+                        shortcuts = pkgShortcuts
                     )
                 )
             }
@@ -100,6 +151,71 @@ class AppInventoryRepository(private val context: Context) {
             } else {
                 a.isCloneProfile.compareTo(b.isCloneProfile)
             }
+        }
+    }
+
+    private fun loadProfileShortcutsMap(
+        profile: UserHandle,
+        userSerial: Long,
+        isClone: Boolean,
+        packageNames: List<String>
+    ): Map<String, List<AppShortcutItem>> {
+        val queryFlags = LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+            LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC
+        var rawShortcuts: List<ShortcutInfo> = runCatching {
+            val query = LauncherApps.ShortcutQuery().setQueryFlags(queryFlags)
+            launcherApps.getShortcuts(query, profile).orEmpty()
+        }.getOrElse { emptyList() }
+
+        // Some OEM clone profiles block wildcard queries without package filter; fall back per package
+        if (isClone && rawShortcuts.isEmpty() && packageNames.isNotEmpty()) {
+            val perPkg = mutableListOf<ShortcutInfo>()
+            for (pkg in packageNames) {
+                if (pkg == context.packageName) continue
+                val list = runCatching {
+                    val query = LauncherApps.ShortcutQuery()
+                        .setPackage(pkg)
+                        .setQueryFlags(queryFlags)
+                    launcherApps.getShortcuts(query, profile).orEmpty()
+                }.getOrElse { emptyList() }
+                perPkg.addAll(list)
+            }
+            rawShortcuts = perPkg
+        }
+
+        if (rawShortcuts.isEmpty()) return emptyMap()
+
+        val grouped = LinkedHashMap<String, MutableList<AppShortcutItem>>()
+        val seenPerPkg = HashSet<String>()
+        for (info in rawShortcuts) {
+            if (!info.isEnabled) continue
+            val pkg = info.`package`
+            if (pkg == context.packageName) continue
+            val dedup = "$pkg|${info.id}"
+            if (!seenPerPkg.add(dedup)) continue
+
+            val label = info.shortLabel?.toString()?.trim()?.ifEmpty { null }
+                ?: info.longLabel?.toString()?.trim()?.ifEmpty { null }
+                ?: info.id
+            val icon = runCatching {
+                launcherApps.getShortcutBadgedIconDrawable(info, 0)
+            }.getOrNull()
+
+            grouped.getOrPut(pkg) { mutableListOf() }.add(
+                AppShortcutItem(
+                    packageName = pkg,
+                    shortcutId = info.id,
+                    userSerialNumber = userSerial,
+                    label = label,
+                    isCloneProfile = isClone,
+                    rank = info.rank,
+                    icon = icon
+                )
+            )
+        }
+
+        return grouped.mapValues { (_, list) ->
+            list.sortedWith(compareBy<AppShortcutItem> { it.rank }.thenBy { it.label })
         }
     }
 
@@ -118,6 +234,43 @@ class AppInventoryRepository(private val context: Context) {
         return if (fallbackActivity != null) {
             tryLaunchActivity(fallbackActivity.componentName, userHandle)
         } else {
+            false
+        }
+    }
+
+    fun launchShortcut(target: BindingTarget.AppShortcutTarget): Boolean {
+        if (!hasShortcutHostPermission()) return false
+        val userHandle = resolveUserHandle(target.userSerialNumber)
+        return try {
+            launcherApps.startShortcut(target.packageName, target.shortcutId, null, null, userHandle)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalStateException) {
+            false
+        }
+    }
+
+    fun launchUriLink(target: BindingTarget.UriLinkTarget): Boolean {
+        val validated = UriLinkValidator.validateAndNormalize(target.uri) as? UriValidationResult.Valid
+            ?: return false
+        val parsedUri = runCatching { Uri.parse(validated.normalizedUri) }.getOrNull() ?: return false
+        val intent = Intent(Intent.ACTION_VIEW, parsedUri).apply {
+            if (validated.scheme == "http" || validated.scheme == "https") {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+            }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Throwable) {
             false
         }
     }

@@ -40,6 +40,18 @@ class KeyInputEngineTest {
         isCloneProfile = false
     )
     private val clearRecents = BindingTarget.SystemActionTarget(SystemActionId.CLEAR_RECENTS)
+    private val wechatScan = BindingTarget.AppShortcutTarget(
+        packageName = "com.tencent.mm",
+        shortcutId = "scan",
+        userSerialNumber = 0L,
+        appLabel = "微信",
+        shortcutLabel = "扫一扫",
+        isCloneProfile = false
+    )
+    private val alipayScanUri = BindingTarget.UriLinkTarget(
+        title = "支付宝扫一扫",
+        uri = "alipayqr://platformapi/startapp?saId=10000007"
+    )
 
     private fun createEngine(): KeyInputEngine {
         return KeyInputEngine(
@@ -48,7 +60,9 @@ class KeyInputEngineTest {
                 KeyBinding("v2", wechatClone),
                 KeyBinding("b", browserTarget),
                 KeyBinding("f1", cameraTarget, "相机"),
-                KeyBinding("ht", clearRecents)
+                KeyBinding("ht", clearRecents),
+                KeyBinding("s1", wechatScan),
+                KeyBinding("s0", alipayScanUri)
             )
         )
     }
@@ -135,5 +149,18 @@ class KeyInputEngineTest {
         assertNull(KeyBindingValidator.normalizeAndValidate("f11"))
         assertNull(KeyBindingValidator.normalizeAndValidate("abc"))
         assertNull(KeyBindingValidator.normalizeAndValidate("a!"))
+    }
+
+    @Test
+    fun dispatchesShortcutAndUriTargetsOnDoubleKey() {
+        val engine = createEngine()
+
+        assertEquals(KeyDispatchResult.Buffered('s'), engine.onEvent(KeyEventInput.CharKey('s')))
+        assertEquals(KeyDispatchResult.Trigger("s1", wechatScan), engine.onEvent(KeyEventInput.CharKey('1')))
+        assertNull(engine.bufferedChar)
+
+        assertEquals(KeyDispatchResult.Buffered('s'), engine.onEvent(KeyEventInput.CharKey('s')))
+        assertEquals(KeyDispatchResult.Trigger("s0", alipayScanUri), engine.onEvent(KeyEventInput.CharKey('0')))
+        assertNull(engine.bufferedChar)
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
@@ -93,6 +94,8 @@ import com.keydesk.launcher.data.VisualizerStyle
 import com.keydesk.launcher.data.displayLabel
 import com.keydesk.launcher.data.displayTitle
 import com.keydesk.launcher.domain.KeyBindingValidator
+import com.keydesk.launcher.domain.UriLinkValidator
+import com.keydesk.launcher.domain.UriValidationResult
 import com.keydesk.launcher.shizuku.ShizukuAvailability
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -112,6 +115,7 @@ fun SettingsScreen(
     appsLoading: Boolean,
     desktopEnabled: Boolean,
     isDefaultHome: Boolean,
+    hasShortcutHostPermission: Boolean,
     shizukuStatus: ShizukuAvailability,
     hasRecordAudioPermission: Boolean,
     snackbarMessage: String?,
@@ -123,6 +127,8 @@ fun SettingsScreen(
     onOpenLivePreview: () -> Unit,
     onRefreshApps: () -> Unit,
     onLaunchApp: (InstalledAppItem) -> Unit,
+    onLaunchShortcut: (BindingTarget.AppShortcutTarget) -> Unit,
+    onTestUriLink: (BindingTarget.UriLinkTarget) -> Unit,
     onUpsertBinding: (KeyBinding) -> Unit,
     onRemoveBinding: (String) -> Unit,
     onUpdateSettings: ((KeyDeskSettings) -> KeyDeskSettings) -> Unit,
@@ -214,6 +220,10 @@ fun SettingsScreen(
                     settings = settings,
                     installedApps = installedApps,
                     appsLoading = appsLoading,
+                    hasShortcutHostPermission = hasShortcutHostPermission,
+                    onOpenDefaultHomeSettings = onOpenDefaultHomeSettings,
+                    onLaunchShortcut = onLaunchShortcut,
+                    onTestUriLink = onTestUriLink,
                     onUpsertBinding = onUpsertBinding,
                     onRemoveBinding = onRemoveBinding
                 )
@@ -602,12 +612,19 @@ private fun BindingsTab(
     settings: KeyDeskSettings,
     installedApps: List<InstalledAppItem>,
     appsLoading: Boolean,
+    hasShortcutHostPermission: Boolean,
+    onOpenDefaultHomeSettings: () -> Unit,
+    onLaunchShortcut: (BindingTarget.AppShortcutTarget) -> Unit,
+    onTestUriLink: (BindingTarget.UriLinkTarget) -> Unit,
     onUpsertBinding: (KeyBinding) -> Unit,
     onRemoveBinding: (String) -> Unit
 ) {
     var search by remember { mutableStateOf("") }
     var onlyBound by remember { mutableStateOf(false) }
     var editingTarget by remember { mutableStateOf<BindingTarget?>(null) }
+    var expandedAppKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showAddUriDialog by remember { mutableStateOf(false) }
+    var editingUriBinding by remember { mutableStateOf<KeyBinding?>(null) }
 
     val clearRecentsTarget = remember {
         BindingTarget.SystemActionTarget(SystemActionId.CLEAR_RECENTS)
@@ -620,20 +637,40 @@ private fun BindingsTab(
         }
     }
 
+    val uriLinkBindings = remember(settings.bindings, search) {
+        val q = search.trim().lowercase(Locale.ROOT)
+        settings.bindings.filter { b ->
+            val t = b.target
+            t is BindingTarget.UriLinkTarget && (
+                q.isEmpty() ||
+                    t.title.lowercase(Locale.ROOT).contains(q) ||
+                    t.uri.lowercase(Locale.ROOT).contains(q) ||
+                    b.keyCode.lowercase(Locale.ROOT).contains(q)
+                )
+        }
+    }
+
     val filteredApps = remember(installedApps, settings.bindings, search, onlyBound) {
         val q = search.trim().lowercase(Locale.ROOT)
         installedApps.filter { app ->
             val matchesQuery = q.isEmpty() ||
                 app.displayLabel.lowercase(Locale.ROOT).contains(q) ||
-                app.packageName.lowercase(Locale.ROOT).contains(q)
+                app.packageName.lowercase(Locale.ROOT).contains(q) ||
+                app.shortcuts.any { it.label.lowercase(Locale.ROOT).contains(q) }
             if (!matchesQuery) return@filter false
             if (!onlyBound) return@filter true
             settings.bindings.any { b ->
-                val t = b.target
-                t is BindingTarget.AppTarget && app.matchesTarget(t)
+                when (val t = b.target) {
+                    is BindingTarget.AppTarget -> app.matchesTarget(t)
+                    is BindingTarget.AppShortcutTarget ->
+                        t.packageName == app.packageName && t.userSerialNumber == app.userSerialNumber
+                    else -> false
+                }
             }
         }
     }
+
+    val normalizedQuery = remember(search) { search.trim().lowercase(Locale.ROOT) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -653,7 +690,7 @@ private fun BindingsTab(
                         }
                     }
                 },
-                placeholder = { Text("搜索应用名或包名（如 微信 / TIM）") },
+                placeholder = { Text("搜索应用名、包名或快捷方式（如 微信 / 扫一扫）") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -682,6 +719,34 @@ private fun BindingsTab(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (!hasShortcutHostPermission) {
+                    item(key = "shortcut_permission_hint") {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "将 KeyDesk 设为默认桌面后，即可展开绑定微信/支付宝/TIM 等应用的「扫一扫 / 付款码」长按快捷方式。",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = onOpenDefaultHomeSettings) {
+                                    Text("去设置")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Pinned built-in Clear Recents action
                 if (!onlyBound || systemActionBindings.isNotEmpty()) {
                     item(key = "sys_clear_recents") {
@@ -728,62 +793,262 @@ private fun BindingsTab(
                     }
                 }
 
+                // Experimental custom Web / URI link bindings card
+                if ((!onlyBound && normalizedQuery.isEmpty()) || uriLinkBindings.isNotEmpty()) {
+                    item(key = "uri_links_card") {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("网页 / 协议链接（实验性）", fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            text = "绑定常用网址（https://...）或应用协议（如支付宝扫一扫）；支持即时测试",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            editingUriBinding = null
+                                            showAddUriDialog = true
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("新增", fontSize = 12.sp)
+                                    }
+                                }
+
+                                if (uriLinkBindings.isNotEmpty()) {
+                                    HorizontalDivider()
+                                    uriLinkBindings.forEach { binding ->
+                                        val target = binding.target as? BindingTarget.UriLinkTarget ?: return@forEach
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable {
+                                                    editingUriBinding = binding
+                                                    showAddUriDialog = true
+                                                }
+                                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            BindingBadgeChip(binding)
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = target.title.ifBlank { target.uri },
+                                                    fontWeight = FontWeight.Medium,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = target.uri,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            IconButton(onClick = { onTestUriLink(target) }) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.PlayArrow,
+                                                    contentDescription = "测试打开",
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 items(
                     items = filteredApps,
                     key = { "${it.packageName}|${it.className}|${it.userSerialNumber}" }
                 ) { appItem ->
+                    val appKey = "${appItem.packageName}|${appItem.className}|${appItem.userSerialNumber}"
                     val appBindings = settings.bindings.filter { b ->
                         val t = b.target
                         t is BindingTarget.AppTarget && appItem.matchesTarget(t)
                     }
+                    val shortcutBindings = settings.bindings.filter { b ->
+                        val t = b.target
+                        t is BindingTarget.AppShortcutTarget &&
+                            t.packageName == appItem.packageName &&
+                            t.userSerialNumber == appItem.userSerialNumber
+                    }
+                    val shortcutMatchedQuery = normalizedQuery.isNotEmpty() &&
+                        appItem.shortcuts.any { it.label.lowercase(Locale.ROOT).contains(normalizedQuery) }
+                    val isExpanded = (appKey in expandedAppKeys) ||
+                        shortcutMatchedQuery ||
+                        (onlyBound && shortcutBindings.isNotEmpty())
+
                     Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { editingTarget = appItem.toAppTarget() },
+                        modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AppIconThumbnail(drawable = appItem.icon, label = appItem.displayLabel)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { editingTarget = appItem.toAppTarget() }
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AppIconThumbnail(drawable = appItem.icon, label = appItem.displayLabel)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = appItem.displayLabel,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (appItem.isCloneProfile) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(MaterialTheme.colorScheme.tertiaryContainer)
+                                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                                            ) {
+                                                Text(
+                                                    text = "分身",
+                                                    fontSize = 10.sp,
+                                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                                )
+                                            }
+                                        }
+                                    }
                                     Text(
-                                        text = appItem.displayLabel,
-                                        fontWeight = FontWeight.Medium,
+                                        text = appItem.packageName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    if (appItem.isCloneProfile) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(MaterialTheme.colorScheme.tertiaryContainer)
-                                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                                        ) {
-                                            Text(
-                                                text = "分身",
-                                                fontSize = 10.sp,
-                                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                                            )
+                                    if (appBindings.isNotEmpty()) {
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            appBindings.forEach { b ->
+                                                BindingBadgeChip(b)
+                                            }
                                         }
                                     }
                                 }
-                                Text(
-                                    text = appItem.packageName,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (appBindings.isNotEmpty()) {
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        appBindings.forEach { b ->
+                            }
+
+                            if (appItem.shortcuts.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            expandedAppKeys = if (appKey in expandedAppKeys) {
+                                                expandedAppKeys - appKey
+                                            } else {
+                                                expandedAppKeys + appKey
+                                            }
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val boundCountText = if (shortcutBindings.isNotEmpty()) {
+                                        " · 已绑 ${shortcutBindings.size}"
+                                    } else {
+                                        ""
+                                    }
+                                    Text(
+                                        text = "长按快捷方式 (${appItem.shortcuts.size})$boundCountText",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = if (isExpanded) "收起 ▴" else "展开 ▾",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                if (isExpanded) {
+                                    HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        appItem.shortcuts.forEach { shortcut ->
+                                            val matchingBindings = shortcutBindings.filter { b ->
+                                                val t = b.target as? BindingTarget.AppShortcutTarget
+                                                t?.shortcutId == shortcut.shortcutId
+                                            }
+                                            val target = shortcut.toShortcutTarget(appItem.displayLabel)
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clickable { editingTarget = target }
+                                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                ShortcutIconThumbnail(
+                                                    drawable = shortcut.icon,
+                                                    label = shortcut.label
+                                                )
+                                                Spacer(modifier = Modifier.width(10.dp))
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                ) {
+                                                    Text(
+                                                        text = shortcut.label,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    if (matchingBindings.isNotEmpty()) {
+                                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                            matchingBindings.forEach { b ->
+                                                                BindingBadgeChip(b)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                IconButton(onClick = { onLaunchShortcut(target) }) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.PlayArrow,
+                                                        contentDescription = "测试快捷方式",
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            } else if (shortcutBindings.isNotEmpty()) {
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                                FlowRow(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    shortcutBindings.forEach { b ->
+                                        Box(modifier = Modifier.clickable { editingTarget = b.target }) {
                                             BindingBadgeChip(b)
                                         }
                                     }
@@ -807,6 +1072,31 @@ private fun BindingsTab(
             },
             onDelete = { keyCode ->
                 onRemoveBinding(keyCode)
+            }
+        )
+    }
+
+    if (showAddUriDialog) {
+        AddUriLinkBindingDialog(
+            initialBinding = editingUriBinding,
+            allBindings = settings.bindings,
+            onTestUriLink = onTestUriLink,
+            onDismiss = {
+                showAddUriDialog = false
+                editingUriBinding = null
+            },
+            onSave = { oldKeyCode, newBinding ->
+                if (oldKeyCode != null && !oldKeyCode.equals(newBinding.keyCode, ignoreCase = true)) {
+                    onRemoveBinding(oldKeyCode)
+                }
+                onUpsertBinding(newBinding)
+                showAddUriDialog = false
+                editingUriBinding = null
+            },
+            onDelete = { keyCode ->
+                onRemoveBinding(keyCode)
+                showAddUriDialog = false
+                editingUriBinding = null
             }
         )
     }
@@ -961,6 +1251,203 @@ private fun BindKeyDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("关闭")
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddUriLinkBindingDialog(
+    initialBinding: KeyBinding?,
+    allBindings: List<KeyBinding>,
+    onTestUriLink: (BindingTarget.UriLinkTarget) -> Unit,
+    onDismiss: () -> Unit,
+    onSave: (oldKeyCode: String?, newBinding: KeyBinding) -> Unit,
+    onDelete: (String) -> Unit
+) {
+    val initialTarget = initialBinding?.target as? BindingTarget.UriLinkTarget
+    var title by remember(initialBinding) { mutableStateOf(initialTarget?.title.orEmpty()) }
+    var rawUri by remember(initialBinding) { mutableStateOf(initialTarget?.uri.orEmpty()) }
+    var rawCode by remember(initialBinding) { mutableStateOf(initialBinding?.keyCode.orEmpty()) }
+    var customShortLabel by remember(initialBinding) { mutableStateOf(initialBinding?.customShortLabel.orEmpty()) }
+
+    val uriValidation = UriLinkValidator.validateAndNormalize(rawUri)
+    val normalizedKey = KeyBindingValidator.normalizeAndValidate(rawCode)
+    val triggerType = normalizedKey?.let { KeyBindingValidator.classify(it) }
+    val conflict = normalizedKey?.let { code ->
+        allBindings.firstOrNull {
+            it.keyCode.equals(code, ignoreCase = true) &&
+                !(initialBinding != null && it.keyCode.equals(initialBinding.keyCode, ignoreCase = true))
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initialBinding == null) "新增网页 / 协议链接" else "编辑网页 / 协议链接") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "常用模板（点击填入）：",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    UriLinkValidator.presets.forEach { preset ->
+                        SuggestionChip(
+                            onClick = {
+                                if (title.isBlank() || UriLinkValidator.presets.any { it.title == title }) {
+                                    title = preset.title
+                                }
+                                rawUri = preset.uri
+                            },
+                            label = { Text(preset.title, fontSize = 11.sp) }
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { if (it.length <= 24) title = it },
+                    label = { Text("名称") },
+                    placeholder = { Text("例如：支付宝扫一扫 / B站") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = rawUri,
+                    onValueChange = { if (it.length <= 1024) rawUri = it },
+                    label = { Text("链接或协议") },
+                    placeholder = { Text("https://... 或 alipayqr://...") },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                when (uriValidation) {
+                    is UriValidationResult.Valid -> {
+                        OutlinedButton(
+                            onClick = {
+                                onTestUriLink(
+                                    BindingTarget.UriLinkTarget(
+                                        title = title.trim().take(24),
+                                        uri = uriValidation.normalizedUri
+                                    )
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("测试打开 (${uriValidation.scheme})")
+                        }
+                    }
+
+                    is UriValidationResult.Invalid -> {
+                        if (rawUri.isNotBlank()) {
+                            Text(
+                                text = uriValidation.reason,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = rawCode,
+                    onValueChange = { input -> if (input.length <= 3) rawCode = input },
+                    label = { Text("快捷键") },
+                    placeholder = { Text("例如 s0、b1 或 f1~f10") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (triggerType != null) {
+                    val modeHint = when (triggerType) {
+                        TriggerType.SINGLE_ENTER -> "识别为：单键 + 回车触发"
+                        TriggerType.DOUBLE_INSTANT -> "识别为：双键直接触发（无需回车）"
+                        TriggerType.FUNCTION_KEY -> "识别为：F 功能单键直达"
+                    }
+                    Text(modeHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                } else if (rawCode.isNotBlank()) {
+                    Text(
+                        text = "请输入 1~2 位字母/数字（a-z, 0-9），或 f1~f10",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                if (triggerType == TriggerType.FUNCTION_KEY) {
+                    OutlinedTextField(
+                        value = customShortLabel,
+                        onValueChange = { if (it.length <= 4) customShortLabel = it },
+                        label = { Text("可选：自定义短标签（1~2字）") },
+                        placeholder = { Text("如：扫码；留空显示 ${normalizedKey?.uppercase()}") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                if (conflict != null) {
+                    Text(
+                        text = "注意：${conflict.keyCode.uppercase()} 当前已绑定「${conflict.target.displayLabel()}」，保存后将覆盖原绑定。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                Text(
+                    text = "实验性提示：自定义协议依赖目标应用是否开放入口及系统路由支持，并非所有分身或冷门协议都能直达。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = uriValidation is UriValidationResult.Valid && normalizedKey != null,
+                onClick = {
+                    val valid = uriValidation as? UriValidationResult.Valid ?: return@Button
+                    val key = normalizedKey ?: return@Button
+                    val cleanTitle = title.trim().take(24).ifBlank { valid.normalizedUri.take(24) }
+                    onSave(
+                        initialBinding?.keyCode,
+                        KeyBinding(
+                            keyCode = key,
+                            target = BindingTarget.UriLinkTarget(
+                                title = cleanTitle,
+                                uri = valid.normalizedUri
+                            ),
+                            customShortLabel = if (triggerType == TriggerType.FUNCTION_KEY) {
+                                customShortLabel.trim()
+                            } else {
+                                ""
+                            }
+                        )
+                    )
+                }
+            ) {
+                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("保存绑定")
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (initialBinding != null) {
+                    TextButton(onClick = { onDelete(initialBinding.keyCode) }) {
+                        Text("删除", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("取消")
+                }
             }
         }
     )
@@ -1709,6 +2196,39 @@ private fun AppIconThumbnail(drawable: Drawable?, label: String) {
                 text = label.take(1).uppercase(),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShortcutIconThumbnail(drawable: Drawable?, label: String) {
+    val bitmap = remember(drawable) {
+        drawable?.let {
+            runCatching { it.toBitmap(64, 64).asImageBitmap() }.getOrNull()
+        }
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = label,
+            modifier = Modifier
+                .size(26.dp)
+                .clip(RoundedCornerShape(6.dp))
+        )
+    } else {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label.take(1).uppercase(),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
             )
         }
     }

@@ -31,6 +31,24 @@ sealed class BindingTarget {
     data class SystemActionTarget(
         val actionId: SystemActionId
     ) : BindingTarget()
+
+    @Serializable
+    @SerialName("shortcut")
+    data class AppShortcutTarget(
+        val packageName: String,
+        val shortcutId: String,
+        val userSerialNumber: Long,
+        val appLabel: String,
+        val shortcutLabel: String,
+        val isCloneProfile: Boolean
+    ) : BindingTarget()
+
+    @Serializable
+    @SerialName("uri")
+    data class UriLinkTarget(
+        val title: String,
+        val uri: String
+    ) : BindingTarget()
 }
 
 @Serializable
@@ -232,5 +250,16 @@ fun BindingTarget.displayLabel(): String {
         }
 
         is BindingTarget.SystemActionTarget -> actionId.displayTitle()
+
+        is BindingTarget.AppShortcutTarget -> {
+            val owner = if (isCloneProfile && !appLabel.contains("分身")) {
+                "$appLabel (分身)"
+            } else {
+                appLabel
+            }
+            "$owner · $shortcutLabel"
+        }
+
+        is BindingTarget.UriLinkTarget -> title.ifBlank { uri }
     }
 }

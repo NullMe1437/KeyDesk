@@ -233,6 +233,24 @@ class HomeActivity : ComponentActivity() {
                                     }
                                 }
                             }
+
+                            is BindingTarget.AppShortcutTarget -> {
+                                if (!inventoryRepo.hasShortcutHostPermission()) {
+                                    showStatus("请先将 KeyDesk 设为默认桌面以使用快捷方式")
+                                } else {
+                                    val ok = inventoryRepo.launchShortcut(target)
+                                    if (!ok) {
+                                        showStatus("未能打开 ${target.displayLabel()}")
+                                    }
+                                }
+                            }
+
+                            is BindingTarget.UriLinkTarget -> {
+                                val ok = inventoryRepo.launchUriLink(target)
+                                if (!ok) {
+                                    showStatus("未能打开链接：${target.displayLabel()}")
+                                }
+                            }
                         }
                     }
                 }

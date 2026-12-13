@@ -35,9 +35,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.keydesk.launcher.KeyDeskApp
 import com.keydesk.launcher.data.AppThemeMode
+import com.keydesk.launcher.data.BindingTarget
 import com.keydesk.launcher.data.CustomFontManager
 import com.keydesk.launcher.data.InstalledAppItem
 import com.keydesk.launcher.data.KeyFontId
+import com.keydesk.launcher.data.displayLabel
 import com.keydesk.launcher.domain.LauncherStateController
 import com.keydesk.launcher.shizuku.ClearRecentsResult
 import com.keydesk.launcher.shizuku.ShizukuAvailability
@@ -87,6 +89,9 @@ class SettingsActivity : ComponentActivity() {
                 var isDefaultHome by remember {
                     mutableStateOf(LauncherStateController.isCurrentlyDefaultHome(this))
                 }
+                var hasShortcutHostPermission by remember {
+                    mutableStateOf(inventoryRepo.hasShortcutHostPermission())
+                }
                 var shizukuStatus by remember {
                     mutableStateOf(ShizukuRecentsClient.getAvailability(this))
                 }
@@ -101,6 +106,7 @@ class SettingsActivity : ComponentActivity() {
                 fun refreshSystemStates() {
                     desktopEnabled = LauncherStateController.isDesktopModeEnabled(this)
                     isDefaultHome = LauncherStateController.isCurrentlyDefaultHome(this)
+                    hasShortcutHostPermission = inventoryRepo.hasShortcutHostPermission()
                     shizukuStatus = ShizukuRecentsClient.getAvailability(this)
                     hasRecordAudioPermission = ContextCompat.checkSelfPermission(
                         this,
@@ -194,7 +200,7 @@ class SettingsActivity : ComponentActivity() {
                     }
                 }
 
-                LaunchedEffect(Unit) {
+                LaunchedEffect(hasShortcutHostPermission) {
                     appsLoading = true
                     installedApps = inventoryRepo.loadInstalledApps()
                     appsLoading = false
@@ -243,6 +249,7 @@ class SettingsActivity : ComponentActivity() {
                     appsLoading = appsLoading,
                     desktopEnabled = desktopEnabled,
                     isDefaultHome = isDefaultHome,
+                    hasShortcutHostPermission = hasShortcutHostPermission,
                     shizukuStatus = shizukuStatus,
                     hasRecordAudioPermission = hasRecordAudioPermission,
                     snackbarMessage = snackbarMessage,
@@ -318,6 +325,18 @@ class SettingsActivity : ComponentActivity() {
                         val ok = inventoryRepo.launchApp(appItem.toAppTarget())
                         if (!ok) {
                             snackbarMessage = "未能打开 ${appItem.displayLabel}"
+                        }
+                    },
+                    onLaunchShortcut = { target ->
+                        if (!inventoryRepo.hasShortcutHostPermission()) {
+                            snackbarMessage = "请先将 KeyDesk 设为默认桌面以使用快捷方式"
+                        } else if (!inventoryRepo.launchShortcut(target)) {
+                            snackbarMessage = "未能打开 ${target.displayLabel()}"
+                        }
+                    },
+                    onTestUriLink = { target ->
+                        if (!inventoryRepo.launchUriLink(target)) {
+                            snackbarMessage = "未能打开链接，请检查对应应用是否已安装或协议是否有效"
                         }
                     },
                     onUpsertBinding = { binding ->
