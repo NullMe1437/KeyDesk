@@ -10,12 +10,14 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.keydesk.launcher.data.VisualizerStyle
 import com.keydesk.launcher.domain.VisualizerSpectrumMath
 import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicReference
@@ -23,13 +25,19 @@ import java.util.concurrent.atomic.AtomicReference
 @Composable
 fun rememberAudioVisualizerLevels(
     enabled: Boolean,
+    style: VisualizerStyle,
     barCount: Int,
     sensitivity: Float,
+    symmetric: Boolean = true,
     previewDemoFallback: Boolean = false
 ): State<FloatArray> {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val safeCount = barCount.coerceIn(12, 64)
+
+    val latestStyle by rememberUpdatedState(style)
+    val latestSensitivity by rememberUpdatedState(sensitivity)
+    val latestSymmetric by rememberUpdatedState(symmetric)
 
     var isResumed by remember {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -43,8 +51,9 @@ fun rememberAudioVisualizerLevels(
 
     val targetRef = remember(safeCount) { AtomicReference(FloatArray(safeCount)) }
     val displayedState = remember(safeCount) { mutableStateOf(FloatArray(safeCount)) }
+    val peakTracker = remember(safeCount) { VisualizerSpectrumMath.AdaptivePeakTracker() }
 
-    DisposableEffect(lifecycleOwner, enabled, safeCount, sensitivity) {
+    DisposableEffect(lifecycleOwner, enabled, safeCount) {
         var activeVisualizer: Visualizer? = null
 
         fun stopAndRelease() {
@@ -54,6 +63,7 @@ fun rememberAudioVisualizerLevels(
                 runCatching { viz.release() }
             }
             activeVisualizer = null
+            peakTracker.reset()
             targetRef.set(FloatArray(safeCount))
         }
 
@@ -73,8 +83,9 @@ fun rememberAudioVisualizerLevels(
                 val desired = 512.coerceIn(sizeRange[0], sizeRange[1])
                 val validPowerOfTwo = Integer.highestOneBit(desired).coerceIn(sizeRange[0], sizeRange[1])
                 viz.captureSize = validPowerOfTwo
+                runCatching { viz.scalingMode = Visualizer.SCALING_MODE_NORMALIZED }
 
-                val rate = (Visualizer.getMaxCaptureRate() / 2).coerceAtLeast(10_000)
+                val rate = Visualizer.getMaxCaptureRate().coerceAtLeast(10_000)
                 viz.setDataCaptureListener(
                     object : Visualizer.OnDataCaptureListener {
                         override fun onWaveFormDataCapture(
@@ -89,11 +100,17 @@ fun rememberAudioVisualizerLevels(
                             samplingRate: Int
                         ) {
                             if (fft != null && fft.isNotEmpty()) {
+                                val currentStyle = latestStyle
                                 targetRef.set(
                                     VisualizerSpectrumMath.fftBytesToLevels(
                                         fft = fft,
                                         barCount = safeCount,
-                                        sensitivity = sensitivity
+                                        sensitivity = latestSensitivity,
+                                        samplingRateMilliHz = samplingRate,
+                                        symmetric = latestSymmetric,
+                                        circularSmoothing = currentStyle == VisualizerStyle.RING,
+                                        barCenterSymmetric = currentStyle == VisualizerStyle.BARS,
+                                        peakTracker = peakTracker
                                     )
                                 )
                             }
@@ -155,20 +172,30 @@ fun rememberAudioVisualizerLevels(
             val useDemo = previewDemoFallback &&
                 (!hasPermission || VisualizerSpectrumMath.isEffectivelySilent(liveTarget, 0.01f))
             val nextTarget = if (useDemo) {
-                phase += 0.12f
-                VisualizerSpectrumMath.generateDemoLevels(safeCount, phase)
+                phase += 0.07f
+                VisualizerSpectrumMath.generateDemoLevels(
+                    barCount = safeCount,
+                    phaseRad = phase,
+                    symmetric = latestSymmetric,
+                    circular = latestStyle == VisualizerStyle.RING
+                )
             } else {
                 liveTarget
             }
 
             val prev = displayedState.value
-            val smoothed = VisualizerSpectrumMath.smoothLevels(prev, nextTarget)
+            val smoothed = VisualizerSpectrumMath.smoothLevels(
+                previous = prev,
+                target = nextTarget,
+                attack = 0.80f,
+                decay = 0.14f
+            )
             val bothSilent = VisualizerSpectrumMath.isEffectivelySilent(prev, 0.001f) &&
                 VisualizerSpectrumMath.isEffectivelySilent(smoothed, 0.001f)
             if (!bothSilent) {
                 displayedState.value = smoothed
             }
-            delay(33L)
+            delay(16L)
         }
     }
 

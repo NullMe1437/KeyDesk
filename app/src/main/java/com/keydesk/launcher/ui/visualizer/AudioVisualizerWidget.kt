@@ -25,7 +25,6 @@ import com.keydesk.launcher.domain.VisualizerSpectrumMath
 import com.keydesk.launcher.ui.theme.ResolvedKeyPalette
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
 
 @Composable
@@ -94,15 +93,16 @@ fun AudioVisualizerWidget(
         }
 
         VisualizerStyle.RING -> {
-            val ringSizeDp = config.heightDp.coerceIn(60f, 220f).dp
-            Canvas(modifier = modifier.size(ringSizeDp)) {
+            val innerRadiusDp = config.ringInnerRadiusDp.coerceIn(24f, 120f)
+            val barLengthDp = config.ringBarLengthDp.coerceIn(12f, 100f)
+            val canvasSizeDp = ((innerRadiusDp + barLengthDp + 8f) * 2f).dp
+            Canvas(modifier = modifier.size(canvasSizeDp)) {
                 val count = levels.size.coerceAtLeast(1)
-                val minDim = min(size.width, size.height)
                 val center = Offset(size.width / 2f, size.height / 2f)
-                val baseRadius = minDim * 0.28f
-                val maxSpike = minDim * 0.20f
-                val strokeWidth = ((2f * PI.toFloat() * baseRadius) / count * 0.48f)
-                    .coerceIn(1.8.dp.toPx(), 7.dp.toPx())
+                val baseRadius = innerRadiusDp.dp.toPx()
+                val maxSpike = barLengthDp.dp.toPx()
+                val strokeWidth = ((2f * PI.toFloat() * baseRadius) / count * 0.46f)
+                    .coerceIn(1.6.dp.toPx(), 7.dp.toPx())
 
                 drawCircle(
                     color = barColor.copy(alpha = (visibilityAlpha * 0.35f).coerceIn(0.05f, 0.5f)),
@@ -114,7 +114,7 @@ fun AudioVisualizerWidget(
                 for (i in 0 until count) {
                     val angle = (i.toFloat() / count) * (2f * PI.toFloat()) - (PI.toFloat() / 2f)
                     val level = levels[i].coerceIn(0f, 1f)
-                    val spike = 2.5.dp.toPx() + level * maxSpike
+                    val spike = 2.dp.toPx() + level * maxSpike
                     val cosA = cos(angle)
                     val sinA = sin(angle)
 

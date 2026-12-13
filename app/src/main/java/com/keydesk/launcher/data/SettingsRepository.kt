@@ -90,6 +90,7 @@ class SettingsRepository(context: Context) {
                 ),
                 desktopText = decoded.desktopText.copy(
                     fontSizeSp = decoded.desktopText.fontSizeSp.coerceIn(10f, 48f),
+                    boldStrength = decoded.desktopText.boldStrength.coerceIn(0f, 3.0f),
                     textAlpha = decoded.desktopText.textAlpha.coerceIn(0.15f, 1f),
                     letterSpacingSp = decoded.desktopText.letterSpacingSp.coerceIn(0f, 10f),
                     offsetXFraction = decoded.desktopText.offsetXFraction.coerceIn(-0.45f, 0.45f),
@@ -106,6 +107,8 @@ class SettingsRepository(context: Context) {
                     barCount = decoded.audioVisualizer.barCount.coerceIn(12, 64),
                     widthFraction = decoded.audioVisualizer.widthFraction.coerceIn(0.30f, 1.0f),
                     heightDp = decoded.audioVisualizer.heightDp.coerceIn(36f, 220f),
+                    ringInnerRadiusDp = decoded.audioVisualizer.ringInnerRadiusDp.coerceIn(24f, 120f),
+                    ringBarLengthDp = decoded.audioVisualizer.ringBarLengthDp.coerceIn(12f, 100f),
                     alpha = decoded.audioVisualizer.alpha.coerceIn(0.15f, 1.0f),
                     sensitivity = decoded.audioVisualizer.sensitivity.coerceIn(0.4f, 2.5f),
                     offsetXFraction = decoded.audioVisualizer.offsetXFraction.coerceIn(-0.45f, 0.45f),

@@ -74,6 +74,7 @@ class SettingsSerializationTest {
                 orientation = TextOrientation.VERTICAL_RTL,
                 fontId = KeyFontId.SYSTEM_SERIF,
                 fontSizeSp = 22f,
+                boldStrength = 1.4f,
                 textAlpha = 0.85f,
                 customColorHex = "#F8FAFC",
                 letterSpacingSp = 3f,
@@ -89,6 +90,9 @@ class SettingsSerializationTest {
                 barCount = 36,
                 widthFraction = 0.85f,
                 heightDp = 140f,
+                ringInnerRadiusDp = 72f,
+                ringBarLengthDp = 48f,
+                symmetric = false,
                 alpha = 0.82f,
                 sensitivity = 1.4f,
                 customColorHex = "#6EE7B7",
@@ -116,11 +120,15 @@ class SettingsSerializationTest {
         assertEquals(AppThemeMode.DARK, decoded.appThemeMode)
         assertTrue(decoded.desktopText.enabled)
         assertEquals(TextOrientation.VERTICAL_RTL, decoded.desktopText.orientation)
+        assertEquals(1.4f, decoded.desktopText.boldStrength, 0.001f)
         assertEquals("LXGWWenKai.ttf", decoded.customFontFileName)
         assertEquals(123456L, decoded.customFontRevision)
         assertTrue(decoded.audioVisualizer.enabled)
         assertEquals(VisualizerStyle.RING, decoded.audioVisualizer.style)
         assertEquals(36, decoded.audioVisualizer.barCount)
+        assertEquals(72f, decoded.audioVisualizer.ringInnerRadiusDp, 0.001f)
+        assertEquals(48f, decoded.audioVisualizer.ringBarLengthDp, 0.001f)
+        assertEquals(false, decoded.audioVisualizer.symmetric)
     }
 
     @Test
@@ -144,8 +152,12 @@ class SettingsSerializationTest {
         assertEquals(1.0f, decoded.appearance.keyFontScale, 0.001f)
         assertEquals(AppThemeMode.SYSTEM, decoded.appThemeMode)
         assertEquals(false, decoded.desktopText.enabled)
+        assertEquals(0f, decoded.desktopText.boldStrength, 0.001f)
         assertEquals("", decoded.customFontFileName)
         assertEquals(false, decoded.audioVisualizer.enabled)
         assertEquals(VisualizerStyle.BARS, decoded.audioVisualizer.style)
+        assertEquals(56f, decoded.audioVisualizer.ringInnerRadiusDp, 0.001f)
+        assertEquals(38f, decoded.audioVisualizer.ringBarLengthDp, 0.001f)
+        assertEquals(true, decoded.audioVisualizer.symmetric)
     }
 }

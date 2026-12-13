@@ -107,8 +107,10 @@ class HomeActivity : ComponentActivity() {
             var keyboardIdleAlpha by remember { mutableFloatStateOf(1f) }
             val visualizerLevels by rememberAudioVisualizerLevels(
                 enabled = settings.audioVisualizer.enabled,
+                style = settings.audioVisualizer.style,
                 barCount = settings.audioVisualizer.barCount,
                 sensitivity = settings.audioVisualizer.sensitivity,
+                symmetric = settings.audioVisualizer.symmetric,
                 previewDemoFallback = false
             )
 

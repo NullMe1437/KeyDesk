@@ -1356,6 +1356,18 @@ private fun DesktopTextSettingsCard(
                 SettingSlider("文本字号", textConfig.fontSizeSp, 10f..48f, "${textConfig.fontSizeSp.roundToInt()} sp") { v ->
                     onUpdateDesktopText { it.copy(fontSizeSp = v) }
                 }
+                SettingSlider(
+                    title = "字体加粗（适配细字体）",
+                    value = textConfig.boldStrength,
+                    range = 0f..3.0f,
+                    displayValue = if (textConfig.boldStrength < 0.05f) {
+                        "原字重"
+                    } else {
+                        String.format(Locale.US, "+%.1f", textConfig.boldStrength)
+                    }
+                ) { v ->
+                    onUpdateDesktopText { it.copy(boldStrength = if (v < 0.08f) 0f else v) }
+                }
                 SettingSlider("文本透明度", textConfig.textAlpha, 0.15f..1f, "${(textConfig.textAlpha * 100).roundToInt()}%") { v ->
                     onUpdateDesktopText { it.copy(textAlpha = v) }
                 }
@@ -1476,14 +1488,31 @@ private fun AudioVisualizerSettingsCard(
                     SettingSlider("频谱宽度", config.widthFraction, 0.30f..1f, "${(config.widthFraction * 100).roundToInt()}%") { v ->
                         onUpdate { it.copy(widthFraction = v) }
                     }
-                }
-                SettingSlider(
-                    title = if (config.style == VisualizerStyle.RING) "音圈直径" else "频谱高度",
-                    value = config.heightDp,
-                    range = 36f..220f,
-                    displayValue = "${config.heightDp.roundToInt()} dp"
-                ) { v ->
-                    onUpdate { it.copy(heightDp = v) }
+                    SettingSlider(
+                        title = "频谱高度",
+                        value = config.heightDp,
+                        range = 36f..220f,
+                        displayValue = "${config.heightDp.roundToInt()} dp"
+                    ) { v ->
+                        onUpdate { it.copy(heightDp = v) }
+                    }
+                } else {
+                    SettingSlider(
+                        title = "音圈内径",
+                        value = config.ringInnerRadiusDp * 2f,
+                        range = 48f..240f,
+                        displayValue = "${(config.ringInnerRadiusDp * 2f).roundToInt()} dp"
+                    ) { v ->
+                        onUpdate { it.copy(ringInnerRadiusDp = (v / 2f).coerceIn(24f, 120f)) }
+                    }
+                    SettingSlider(
+                        title = "外条最大长度",
+                        value = config.ringBarLengthDp,
+                        range = 12f..100f,
+                        displayValue = "${config.ringBarLengthDp.roundToInt()} dp"
+                    ) { v ->
+                        onUpdate { it.copy(ringBarLengthDp = v.coerceIn(12f, 100f)) }
+                    }
                 }
                 SettingSlider("跳动灵敏度", config.sensitivity, 0.4f..2.5f, "${(config.sensitivity * 100).roundToInt()}%") { v ->
                     onUpdate { it.copy(sensitivity = v) }
@@ -1508,6 +1537,18 @@ private fun AudioVisualizerSettingsCard(
                     onValueChange = { hexInput = it },
                     onApply = { hex -> onUpdate { it.copy(customColorHex = hex) } }
                 )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("对称镜像律动")
+                    Switch(
+                        checked = config.symmetric,
+                        onCheckedChange = { checked -> onUpdate { it.copy(symmetric = checked) } }
+                    )
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

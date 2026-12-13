@@ -70,6 +70,7 @@ import com.keydesk.launcher.ui.keyboard.KeyboardMath
 import com.keydesk.launcher.ui.theme.rememberWallpaperPalette
 import com.keydesk.launcher.ui.visualizer.AudioVisualizerWidget
 import com.keydesk.launcher.ui.visualizer.rememberAudioVisualizerLevels
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private enum class DragTarget {
@@ -102,8 +103,10 @@ class LiveAppearancePreviewActivity : ComponentActivity() {
             val palette = rememberWallpaperPalette(config)
             val visualizerLevels by rememberAudioVisualizerLevels(
                 enabled = visualizerConfig.enabled,
+                style = visualizerConfig.style,
                 barCount = visualizerConfig.barCount,
                 sensitivity = visualizerConfig.sensitivity,
+                symmetric = visualizerConfig.symmetric,
                 previewDemoFallback = true
             )
             var panelExpanded by remember { mutableStateOf(true) }
@@ -616,6 +619,18 @@ private fun PreviewControlPanel(
                     PreviewSlider("字号", textConfig.fontSizeSp, 10f..48f, "${textConfig.fontSizeSp.roundToInt()} sp") { v ->
                         onUpdateDesktopText { it.copy(fontSizeSp = v) }
                     }
+                    PreviewSlider(
+                        title = "字体加粗（适配细字体）",
+                        value = textConfig.boldStrength,
+                        range = 0f..3.0f,
+                        displayValue = if (textConfig.boldStrength < 0.05f) {
+                            "原字重"
+                        } else {
+                            String.format(Locale.US, "+%.1f", textConfig.boldStrength)
+                        }
+                    ) { v ->
+                        onUpdateDesktopText { it.copy(boldStrength = if (v < 0.08f) 0f else v) }
+                    }
                     PreviewSlider("透明度", textConfig.textAlpha, 0.15f..1f, "${(textConfig.textAlpha * 100).roundToInt()}%") { v ->
                         onUpdateDesktopText { it.copy(textAlpha = v) }
                     }
@@ -682,14 +697,31 @@ private fun PreviewControlPanel(
                         PreviewSlider("频谱宽度", vizConfig.widthFraction, 0.30f..1f, "${(vizConfig.widthFraction * 100).roundToInt()}%") { v ->
                             onUpdateVisualizer { it.copy(widthFraction = v) }
                         }
-                    }
-                    PreviewSlider(
-                        if (vizConfig.style == VisualizerStyle.RING) "音圈直径" else "频谱高度",
-                        vizConfig.heightDp,
-                        36f..220f,
-                        "${vizConfig.heightDp.roundToInt()} dp"
-                    ) { v ->
-                        onUpdateVisualizer { it.copy(heightDp = v) }
+                        PreviewSlider(
+                            "频谱高度",
+                            vizConfig.heightDp,
+                            36f..220f,
+                            "${vizConfig.heightDp.roundToInt()} dp"
+                        ) { v ->
+                            onUpdateVisualizer { it.copy(heightDp = v) }
+                        }
+                    } else {
+                        PreviewSlider(
+                            "音圈内径",
+                            vizConfig.ringInnerRadiusDp * 2f,
+                            48f..240f,
+                            "${(vizConfig.ringInnerRadiusDp * 2f).roundToInt()} dp"
+                        ) { v ->
+                            onUpdateVisualizer { it.copy(ringInnerRadiusDp = (v / 2f).coerceIn(24f, 120f)) }
+                        }
+                        PreviewSlider(
+                            "外条最大长度",
+                            vizConfig.ringBarLengthDp,
+                            12f..100f,
+                            "${vizConfig.ringBarLengthDp.roundToInt()} dp"
+                        ) { v ->
+                            onUpdateVisualizer { it.copy(ringBarLengthDp = v.coerceIn(12f, 100f)) }
+                        }
                     }
                     PreviewSlider("跳动灵敏度", vizConfig.sensitivity, 0.4f..2.5f, "${(vizConfig.sensitivity * 100).roundToInt()}%") { v ->
                         onUpdateVisualizer { it.copy(sensitivity = v) }
@@ -712,6 +744,17 @@ private fun PreviewControlPanel(
                         onValueChange = { vizHex = it },
                         onApply = { hex -> onUpdateVisualizer { it.copy(customColorHex = hex) } }
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("对称镜像律动", color = Color(0xFFE2E8F0), fontSize = 13.sp)
+                        Switch(
+                            checked = vizConfig.symmetric,
+                            onCheckedChange = { checked -> onUpdateVisualizer { it.copy(symmetric = checked) } }
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
