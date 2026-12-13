@@ -27,15 +27,43 @@ android {
                 keyPassword = "android"
             }
         }
+
+        val releaseStorePath = System.getenv("KEYDESK_KEYSTORE_PATH").orEmpty().trim()
+        val releaseStorePassword = System.getenv("KEYDESK_STORE_PASSWORD").orEmpty()
+        val releaseKeyAlias = System.getenv("KEYDESK_KEY_ALIAS").orEmpty().trim()
+        val releaseKeyPassword = System.getenv("KEYDESK_KEY_PASSWORD").orEmpty()
+        if (
+            releaseStorePath.isNotEmpty() &&
+            releaseStorePassword.isNotEmpty() &&
+            releaseKeyAlias.isNotEmpty() &&
+            releaseKeyPassword.isNotEmpty()
+        ) {
+            val releaseKeystoreFile = file(releaseStorePath)
+            if (releaseKeystoreFile.exists()) {
+                create("release") {
+                    storeFile = releaseKeystoreFile
+                    storePassword = releaseStorePassword
+                    keyAlias = releaseKeyAlias
+                    keyPassword = releaseKeyPassword
+                    enableV1Signing = true
+                    enableV2Signing = true
+                    enableV3Signing = true
+                }
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfigs.findByName("release")?.let { releaseSigning ->
+                signingConfig = releaseSigning
+            }
         }
     }
 

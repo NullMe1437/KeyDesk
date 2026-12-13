@@ -5,3 +5,12 @@ app/build/
 local.properties
 *.iml
 .DS_Store
+
+# Signing keystores and encoded secrets (never commit)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.b64
